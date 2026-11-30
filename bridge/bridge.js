@@ -417,9 +417,14 @@ function setContext(job) {
   // A stale slot may still advertise a newer backend after switching to Node.
   const text = cfg.gameContext === false || /^AMCTX/.test(job.ctx) ? '' : P.normalizeGameContext(job.ctx);
   Object.defineProperty(state.contextRevisions, session, { value: job.id, writable: true, enumerable: true, configurable: true });
-  state.context = text ? { text, at: Date.now(), id: job.id, session } : null;
+  const prev = (state.context && state.context.text) || '';
+  const now = Date.now();
+  const changed = text !== prev || (state.context && state.context.session !== session);
+  state.contextReceipt = { at: now, id: job.id, session };
+  if (changed) state.context = text ? { text, at: now, receivedAt: now, id: job.id, session } : null;
+  else if (state.context) Object.assign(state.context, { receivedAt: now, id: job.id });
   saveState();
-  log(`#${job.id} game context ${text ? 'updated' : 'cleared'}`);
+  if (changed) log(`#${job.id} game context ${text ? 'updated' : 'cleared'}`);
 }
 
 function gameContext(job) {
@@ -468,6 +473,27 @@ function allowRules(agentId, rules) {
 
 function submit(job) {
   if (job.bench) job.receivedAtMs = Date.now();
+  if (job.hello || job.contextSync) {
+    const duplicate = alreadyHandled(job);
+    if (!duplicate) {
+      if (job.ctx !== undefined) setContext(job);
+      markHandled(job);
+      saveState();
+      if (!job.contextSync) {
+        maybeOfferRestore(job);
+        mapShareUntil = Date.now() + MAP_SHARE_MS;
+      }
+    }
+    // Presence says only that the bridge is alive. This receipt proves it
+    // accepted this exact context-bearing message, including after a retry.
+    signal('ack', job.id, true);
+    publish('context:' + (job.session || ''), {
+      chat: job.chat, id: job.id, session: job.session,
+      status: job.contextSync ? 'context-ack' : 'hello-ack', text: '',
+    }, true);
+    if (!duplicate) log(`${job.contextSync ? 'context sync' : 'hello'} #${job.id} from session ${job.session}`);
+    return;
+  }
   if (job.cancel) {
     const key = chatKey(job);
     if (state.pendingReplies?.[key]?.id === job.cancel) delete state.pendingReplies[key];
@@ -533,19 +559,6 @@ function submit(job) {
     saveState();
     signal('ack', job.id, true);
     publish(chatKey(job), { chat: job.chat, id: job.id, status: 'ack', text: '', session: job.session }, true);
-    return;
-  }
-  if (job.hello) {
-    // The addon announcing itself: ack, offer a restore if its data is fresh,
-    // and refresh the slots so it can read our clock. No agent run.
-    markHandled(job);
-    saveState();
-    signal('ack', job.id, true);
-    maybeOfferRestore(job);
-    // Even an empty set: a client holding layers from a reset bridge must drop them.
-    mapShareUntil = Date.now() + MAP_SHARE_MS;
-    publishNow();
-    log(`hello received${pendingRestore ? ' (restore offered)' : ''}`);
     return;
   }
   const key = chatKey(job);

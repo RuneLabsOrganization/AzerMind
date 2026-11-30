@@ -321,7 +321,7 @@ test('real chat negotiates v2, accepts only its own receipt and repairs the same
       nextSlot({{id=q.id,chat=q.chat,status=status,session=session,contextApplied=applied,text=text}})
       AzerMind.Send("")  -- read the next slot via the pending chat
     end
-    STUB.RunTimers(); nextSlot({}); STUB.now=STUB.now+6; STUB.Tick()
+    STUB.RunTimers(); nextSlot({{session=AzerMindDB.session,id=AzerMindDB.lastSeq,status="hello-ack"}}); STUB.now=STUB.now+6; STUB.Tick()
     AzerMind.GearQuestionContext=function() return "\\n\\n--- Addon gear observations ---\\nUnchanged buff." end
     AzerMind.ActionBarQuestionContext=function() end
     AzerMind.RouteQuestionContext=function() end

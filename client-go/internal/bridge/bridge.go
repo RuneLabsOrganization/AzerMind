@@ -148,6 +148,9 @@ func (c *Client) Submit(j protocol.Job) {
 			}
 			c.sendReceipt(admission(j, "ack", false))
 		}
+		if j.Hello && !v2 {
+			_ = c.Publisher.Publish("context:"+j.Session, protocol.Reply{Chat: j.Chat, ID: j.ID, Status: "hello-ack", Session: j.Session})
+		}
 		if j.Forget {
 			_ = c.Publisher.Publish(protocol.ChatKey(j), protocol.Reply{Chat: j.Chat, ID: j.ID, Status: "ack", Session: j.Session})
 		}
@@ -195,7 +198,7 @@ func (c *Client) Submit(j protocol.Job) {
 			return
 		}
 		_ = c.Publisher.Signal("ack", j.ID, true)
-		_ = c.Publisher.PublishNow()
+		_ = c.Publisher.Publish("context:"+j.Session, protocol.Reply{Chat: j.Chat, ID: j.ID, Status: "hello-ack", Session: j.Session})
 		return
 	}
 	key := protocol.ChatKey(j)
