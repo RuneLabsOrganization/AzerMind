@@ -17,7 +17,7 @@
 .btn-icon .ui-icon{width:36px;height:36px}.panel-icon .ui-icon,.package-os .ui-icon,.quill .ui-icon{width:42px;height:42px}
 .icon-inline{font-size:inherit;line-height:1;top:0}.play-icon{border:0;width:26px;height:26px}
 .package-os{flex-shrink:0}.package-arrow .ui-icon{width:26px;height:26px}
-.ornament b{display:inline-flex}.ornament .ui-icon{width:28px;height:28px}
+.ornament b{display:inline-flex}.ornament .ui-icon{width:28px;height:28px;background:var(--icon-image) center/contain no-repeat;transform:none}
 .eyebrow-diamond .ui-icon,.mini-diamond .ui-icon,.gem-sm .ui-icon,.showcase-note .ui-icon{width:20px;height:20px}
 .checks li>span,.requirements li>span{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .checks .ui-icon,.requirements .ui-icon{width:22px;height:22px}
@@ -39,3 +39,13 @@ details[open]>summary:after,details[open]>summary .faq-indicator{background-imag
 .btn:before,.btn:after{content:'';width:12px;height:16px;background:url('assets/ui/jewel.webp') center/contain no-repeat}
 .download-panel:before,.download-panel:after,.updates-panel:before,.updates-panel:after{content:'';width:24px;height:24px;background:url('assets/ui/jewel.webp') center/contain no-repeat}
 @media(prefers-reduced-motion:reduce){.ui-icon{animation:none}}
+
+/* Prevent legacy span styling from painting over the transparent artwork. */
+.site-frame .ui-icon,.guide-main .ui-icon,.guide-footer .ui-icon{background:var(--icon-image) center/contain no-repeat;border-radius:0;padding:0;transform:none}
+.ornament b>.ui-icon{transform:none}
+.requirements li>span{width:24px;height:24px;border-radius:0;background:none}
+.requirements li .ui-icon{width:22px;height:22px;background:var(--icon-image) center/contain no-repeat;border-radius:0}
+
+.ui-icon-next{--icon-image:url('assets/ui/play.webp')}
+.step-connector{display:flex;align-items:center;justify-content:center}.step-connector .ui-icon{width:24px;height:24px}
+@media(max-width:600px){.step-connector{display:none}}
