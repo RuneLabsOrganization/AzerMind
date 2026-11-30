@@ -103,26 +103,47 @@ test('character Save and Cancel preserve category, consent and persisted values'
  `);
 });
 
-test('inventory context defaults to off and commits only on Save',t=>{
+test('fresh settings share all categories and full bags; presets commit only on Save',t=>{
  const vm=boot(t);
  vm.run(`
-  assert(AzerMind.InventoryContextMode()=="off")
   AzerMind.ShowContextSettings()
   local p=AzerMindContextSettings
-  assert(p.inventorySelector.value=="off")
-  p.inventoryMode="summary";p.dirty=true;p.Refresh()
-  assert(AzerMind.InventoryContextMode()=="off")
-  for _,button in ipairs(p.children) do if button.text=="Cancel" then button.scripts.OnClick() end end
-  assert(p.inventoryMode=="off")
-  p.inventoryMode="full";p.dirty=true
-  for _,button in ipairs(p.children) do if button.text=="Save" then button.scripts.OnClick() end end
+  local function click(name)
+   for _,button in ipairs(p.children) do
+    if button.text==name then button.scripts.OnClick(button); return end
+   end
+   error("missing "..name)
+  end
+  assert(p.enabledBox:GetChecked() and p.inventorySelector.value=="full")
+  for _,field in ipairs(AzerMind.ContextCategories) do assert(p.checks[field[1]]:GetChecked(),field[1]) end
+  click("Basic")
+  assert(p.inventorySelector.value=="off" and p.checks.game:GetChecked() and not p.checks.equipment:GetChecked())
   assert(AzerMind.InventoryContextMode()=="full")
-  p.inventoryMode="summary";p.dirty=true
-  for _,button in ipairs(p.children) do if button.text=="Cancel" then button.scripts.OnClick() end end
-  assert(p.inventoryMode=="full")
+  click("Cancel")
+  assert(p.inventorySelector.value=="full" and p.checks.equipment:GetChecked())
+  click("Clear selection")
+  for _,box in pairs(p.checks) do assert(not box:GetChecked()) end
+  assert(p.inventorySelector.value=="off")
+  click("Save")
+  assert(AzerMind.InventoryContextMode()=="off")
+  click("All available")
+  for _,box in pairs(p.checks) do assert(box:GetChecked()) end
+  assert(p.inventorySelector.value=="full")
+  click("Save")
+  assert(AzerMind.InventoryContextMode()=="full")
  `);
 });
-test('bag snapshots are stable, bounded, grouped and opt-in',t=>{
+test('loading saved sharing preferences preserves category, master switch and bag choices',t=>{
+ for (const [settings, expected] of [
+  ['context=true, contextMode="basic", inventoryContextMode="off"', 'p.enabled and p.options.character and not p.options.quests and p.inventoryMode=="off"'],
+  ['context=false, contextMode="custom", contextFields={quests=true}, inventoryContextMode="summary"', 'not p.enabled and p.options.quests and not p.options.character and p.inventoryMode=="summary"'],
+  ['context=true, contextMode="full", inventoryContextMode="off"', 'p.options.quests and not p.options.group and not p.options.reputation and p.inventoryMode=="off"'],
+ ]) {
+  const vm=boot(t,undefined,`AzerMindDB={settings={${settings}}}`);
+  vm.run(`AzerMind.ShowContextSettings(); local p=AzerMindContextSettings; assert(${expected})`);
+ }
+});
+test('bag snapshots are full by default and support summary and off',t=>{
  const vm=boot(t);
  vm.run(`
   local link="|cffffffff|Hitem:123:0:0:0|h[Test cloth]|h|r"
@@ -132,7 +153,7 @@ test('bag snapshots are stable, bounded, grouped and opt-in',t=>{
    GetContainerItemInfo=function(_,slot) return {stackCount=slot+1} end
   }
   C_Item={GetItemInfo=function() return "Test cloth",link,1,10,5,"Armor","Cloth",20,"INVTYPE_HEAD",134400,0,4,1 end}
-  assert(not AzerMind.GameContext():find("Bags (live",1,true),"bags should not share by default")
+  assert(AzerMind.GameContext():find("item:123",1,true),"default context lacks full bag item details")
   AzerMind.InventoryContextMode("summary")
   SUMMARY=AzerMind.GameContext()
   assert(SUMMARY:find("Test cloth x5",1,true))

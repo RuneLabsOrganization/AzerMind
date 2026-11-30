@@ -20,6 +20,8 @@ Copy-Item -LiteralPath (Join-Path $repoRoot 'README.md') -Destination (Join-Path
 $sourceTools = Join-Path $stage 'AzerMind_Data\source-tools'
 New-Item -ItemType Directory -Path $sourceTools | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'build-catalog.js') -Destination $sourceTools
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'build-knowledge.js') -Destination $sourceTools
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'quest-reputation-factions.json') -Destination $sourceTools
 & node (Join-Path $repoRoot 'bridge\install-slots.js') --addon-dir $stage
 if ($LASTEXITCODE -ne 0) { throw 'Could not generate the release transport slots.' }
 $folders = @(Get-ChildItem -LiteralPath $stage -Directory | Select-Object -ExpandProperty FullName)

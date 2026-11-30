@@ -60,15 +60,15 @@ function png(width, height, rgb) {
 }
 
 // Pure-primary cells, random noise, and a gamma curve like the in-game sliders.
-function render(cells, jitter, gamma, levels) {
-  const W = CELLS * CELL, H = Math.ceil(cells.length / CELLS) * CELL;
+function render(cells, jitter, gamma, levels, cell = CELL) {
+  const W = CELLS * cell, H = Math.ceil(cells.length / CELLS) * cell;
   const rgb = Buffer.alloc(W * H * 3, 0x30);
   cells.forEach((v, i) => {
     const c = i % CELLS, r = Math.floor(i / CELLS);
     const lv = [Math.floor(v / 4) % 2, Math.floor(v / 2) % 2, v % 2]
       .map((bit, channel) => levels ? levels[channel][bit] : bit * 255);
-    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
-      const o = ((r * CELL + y) * W + (c * CELL + x)) * 3;
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+      const o = ((r * cell + y) * W + (c * cell + x)) * 3;
       for (let k = 0; k < 3; k++) {
         let val = lv[k];
         if (gamma) val = 255 * Math.pow(val / 255, gamma);
@@ -100,6 +100,11 @@ const cases = [
   { id: 65000, payload: '\x1F\x1F\x1F\x1F\x1F\x1Fx', jitter: 120, gamma: 1 },
 ];
 const dimLevels = [[0, 64], [0, 64], [0, 64]];
+const compactLevels = [[8, 88], [8, 88], [8, 88]];
+cases.push(
+  { id: 29, cell: 2, payload: 'pergunta curta', levels: compactLevels, jitter: 3, gamma: 1.3 },
+  { id: 30, cell: 2, payload: 'x'.repeat(2392), levels: compactLevels, jitter: 4, gamma: 0.7 },
+);
 if (process.platform === 'win32') {
   cases.push(
   { id: 27, payload: 'x'.repeat(2225), levels: dimLevels },
@@ -111,7 +116,7 @@ let pass = 0, total = 0;
 for (const t of cases) {
   const cells = encodeWithLua(t.id, t.payload);
   const file = path.join(TMP, `strip_${t.id}.png`);
-  fs.writeFileSync(file, render(cells, t.jitter, t.gamma, t.levels));
+  fs.writeFileSync(file, render(cells, t.jitter, t.gamma, t.levels, t.cell));
   for (const [name, res] of decode(file)) {
     total++;
     const ok = res.id === t.id && res.text === t.payload;

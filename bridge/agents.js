@@ -126,6 +126,9 @@ function codexParser() {
           if (item.text && item.text.trim()) out.progress.push('~ ' + snippet(item.text));
         } else if (item.type === 'error') {
           if (item.message) out.notes.push(String(item.message));
+        } else if (item.type === 'mcp_tool_call') {
+          const failed = item.status === 'failed' || item.error || item.result?.isError || item.result?.is_error;
+          out.progress.push(`tool ${failed ? 'failed' : 'finished'}: ${item.server || ''}.${item.tool || ''}`);
         } else {
           const line = codexItemLine(item);
           if (line && !shown.has(item.id)) out.progress.push(line);

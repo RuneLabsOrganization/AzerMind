@@ -7,6 +7,31 @@ const zlib=require('node:zlib');
 const {decodeCBOR,metadata,stored,entityRows,lua:serializeLua,questCities}=require('../tools/build-catalog');
 const {lua,lauxlib,lualib,to_luastring,to_jsstring}=require('fengari');
 const root=path.join(__dirname,'..');
+test('knowledge index reproduces the shipped Lua and journal data', t => {
+  const {build} = require('../tools/build-knowledge');
+  const source = path.join(root, 'addon', 'AzerMind_Data');
+  const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'azermind-index-'));
+  t.after(() => fs.rmSync(temp, {recursive:true, force:true}));
+  for (const file of fs.readdirSync(source).filter(name => /^(manifest\.json|AzerMind_Data\.toc|(?:itemIndex|questIndex)-\d+\.lua)$/.test(name))) {
+    fs.copyFileSync(path.join(source, file), path.join(temp, file));
+  }
+  build(temp);
+  const index = dir => zlib.gunzipSync(fs.readFileSync(path.join(dir, 'Knowledge.json.gz')));
+  assert.deepEqual(index(temp), index(source));
+  const catalog = JSON.parse(index(temp)).data;
+  const avast = catalog.quests.find(row => row.id === 1036);
+  assert.deepEqual(avast.minimumReputation, {factionID:87, points:3000, factionName:'Bloodsail Buccaneers'});
+  assert.deepEqual(avast.maximumReputationExclusive, {factionID:21, points:-6000, factionName:'Booty Bay'});
+  const factionIDs = new Set(catalog.quests.flatMap(row =>
+    [row.minimumReputation, row.maximumReputationExclusive].filter(Boolean).map(rep => rep.factionID)));
+  const generated = fs.readFileSync(path.join(root, 'addon/AzerMind/QuestReputationFactions.lua'), 'utf8');
+  assert.equal(generated.match(/FactionIDs = \{([\d,]+)\}/)[1], [...factionIDs].sort((a,b)=>a-b).join(','));
+  const manifest = JSON.parse(fs.readFileSync(path.join(temp, 'manifest.json')));
+  manifest.counts.items++;
+  fs.writeFileSync(path.join(temp, 'manifest.json'), JSON.stringify(manifest));
+  assert.throws(() => build(temp), /count\/ID mismatch/);
+  assert.deepEqual(index(temp), index(source), 'failed generation must preserve the last index');
+});
 test('quest cities use recorded starters and never infer from destination or nearest capital',()=>{
   const npcs={10:{zoneID:1519},11:{zoneID:130},12:{spawns:{1637:[[40,50]]}}};
   assert.deepEqual(questCities({zoneID:1497,startedBy:[[11]]},npcs,{}),[]);
@@ -35,6 +60,32 @@ test('initial module loads search indices without item, quest or world details',
   v.run('ITEM_QUERIES=0; C_Item={GetItemInfoInstant=function() ITEM_QUERIES=ITEM_QUERIES+1 end,GetItemInfo=function() ITEM_QUERIES=ITEM_QUERIES+1 end}; LIST=AzerMind.CatalogItemList()');
   assert.equal(v.value('#LIST'),v.value('AzerMindCatalog.manifest.counts.items'));
   assert.equal(v.value('ITEM_QUERIES'),'0','building the index must not query the client for every item');
+});
+
+test('catalog checks absolute minimum and exclusive maximum standings locally without inserting player reputation into drafts',()=>{
+  const v=vm(true);
+  v.run(fs.readFileSync(path.join(root,'addon/AzerMind/QuestReputationFactions.lua'),'utf8'));
+  v.run(`
+    AzerMind.EntityLink=function(_,id,title) return title end
+    UnitLevel=function() return 60 end
+    Q={id=1036,title="Avast Ye, Scallywag",zone="Booty Bay",record=AzerMindCatalog.questIndex[1036]}
+    standing={[87]=2999,[21]=-6001}
+    AzerMind.ReputationByFactionID=function(id)
+      if standing[id] then return {name="Known faction "..id,points=standing[id]} end
+    end
+  `);
+  assert.equal(v.value('AzerMind.CatalogQuestStatus(Q)'), 'Reputation too low');
+  assert.match(v.value('AzerMind.CatalogQuestDetails(Q,true)'), /at least 3000 points \(you: 2999, 1 short\)/);
+  const draft=v.value('AzerMind.CatalogQuestDetails(Q)');
+  assert.match(draft, /Booty Bay \(#21\) below -6000 points/);
+  assert.doesNotMatch(draft, /Known faction|you:|2999|too low/);
+  v.run('standing[87]=3000; standing[21]=-6000');
+  assert.equal(v.value('AzerMind.CatalogQuestStatus(Q)'), 'Reputation too high');
+  v.run('standing[21]=-6001');
+  assert.equal(v.value('AzerMind.CatalogQuestStatus(Q)'), 'Availability unknown');
+  v.run('standing={}');
+  assert.equal(v.value('AzerMind.CatalogQuestStatus(Q)'), 'Availability unknown');
+  assert.match(v.value('AzerMind.CatalogQuestDetails(Q,true)'), /your standing unknown/);
 });
 test('city then zone filtering includes multiple starting cities and an explicit unknown bucket',()=>{
   const v=vm(false);

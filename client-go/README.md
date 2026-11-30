@@ -1,6 +1,6 @@
 # AzerMind Go client (experimental)
 
-This is an incremental Go replacement for the Node bridge. The current Lua addon and the Node bridge are unchanged. **Do not run the Go and Node clients at the same time**: both read/write the same transport slots and state files.
+This is an incremental Go replacement for the Node bridge. The Lua addon negotiates supported capabilities with each bridge. **Do not run the Go and Node clients at the same time**: both read/write the same transport slots and state files.
 
 ## Supported so far
 
@@ -11,12 +11,16 @@ This is an incremental Go replacement for the Node bridge. The current Lua addon
 - Handles multiple chats, queuing, cancellation, deduplication and state persistence, including legacy numeric handled-ID format.
 - Exposes model choices from local Codex cache and compatibility defaults. Supports game-side default model configuration and on-demand Grok/Agy model discovery.
 
-## Remaining parity work (not production-ready)
+## Local candidate and validation
 
-- Full transcript restoration after addon data resets, map routes, macros, Wowhead reference enrichment and exact system-prompt parity.
-- Full provider model-catalog caching, precise CLI event/tool/permission parsers for every agent and compatibility with all Windows npm shims.
-- Complete installer/migration (the Go `--install-slots` only creates transport files), standalone packaging of capture scripts and addon resources, Windows-in-game tests, release automation and zero-Node first-time setup.
-- Restart/supervision and robust ownership locking between the Node and Go bridge.
+The Go client supports structured macro buttons and map layers from provider replies, including the legacy JSONL map-file interface. The prompt uses the Node bridge's Forever lookup and player-selected guide policy. The game confirms macro creation. Restoring a layer does not move the character.
+
+The Windows client package includes the bridge, its tray, capture helper and a configuration template. The addon and data catalog are installed separately. A clean-prefix installation and a simulated provider exercise the same executable used by the tray. The game build, provider login and live Windows notification area have separate acceptance checks. Node remains available for rollback.
+
+- [Roadmap, evidence and release gates](../AZERMIND_ROADMAP.md)
+- [Windows installation, doctor, update and rollback](../docs/roadmap-distribution.md)
+- [Node/Go parity, provider settings and process lifecycle](../docs/roadmap-parity.md)
+- [Transport compatibility and measurement](../docs/roadmap-transport.md)
 
 ## Build and test
 
@@ -40,6 +44,6 @@ Run from the repository root (first install the addon and slots using the existi
 ./client-go/AzerMind.exe --config bridge/config.json --install-slots
 ```
 
-The Go binary invokes the configured agent CLIs, not Node.js. Capturing still requires the platform capture scripts from `bridge/`. `state.json`, `Inbox.lua` and slot filenames intentionally remain compatible with the Node implementation. Back up your state/transcripts before switching clients, and keep the Node implementation as the rollback path.
+The Go binary invokes the configured provider CLI. A provider distributed as JavaScript requires its own runtime. Source builds use the platform capture scripts in `bridge/`. The Windows package includes its matching helper. `state.json`, `Inbox.lua` and slot filenames intentionally remain compatible with the Node implementation. Back up your state/transcripts before switching clients, and keep the Node implementation as the rollback path.
 
 Tests use fake WoW folders and a mocked CLI; passing tests do **not** demonstrate that every real agent and the game client work on Windows.

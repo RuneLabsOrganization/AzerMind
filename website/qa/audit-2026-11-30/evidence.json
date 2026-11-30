@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-30",
+  "method": "Synthetic-persona audit, code regression checks and live in-app browser navigation",
+  "personas": [
+    "Lia: novice/mobile/Windows",
+    "Rafael: experienced/macOS",
+    "Alex: Linux/keyboard"
+  ],
+  "tests": {
+    "command": "node --test --test-reporter=dot website/scripts/downloads.test.cjs website/scripts/guides.test.cjs",
+    "passed": 12,
+    "failed": 0
+  },
+  "public_releases": {
+    "endpoint": "https://api.github.com/repos/mateusmaaia/AzerMind-wow/releases?per_page=30",
+    "count": 0
+  },
+  "curseforge_config": null,
+  "local_server_http": 200,
+  "current_browser_evidence": "live-browser.json",
+  "historical_screenshots_date": "2026-11-27",
+  "findings": {
+    "critical": 1,
+    "warn": 9,
+    "note": 3
+  },
+  "not_measured": [
+    "Full screen-reader/focus-order audit",
+    "System reduced-motion preference emulation",
+    "Actual contrast on background images",
+    "200 percent browser zoom",
+    "Lighthouse/Core Web Vitals",
+    "Packaged Client installation or in-game response"
+  ],
+  "initial_browser_limitations": [
+    "Integrated browser unavailable in this chat",
+    "Native browser inspection rejected by automatic review: private Gmail session could expose unrelated content"
+  ],
+  "browser_limitations": [
+    "Screen reader, actual zoom, physical devices, pixel contrast and Lighthouse not tested"
+  ]
+}

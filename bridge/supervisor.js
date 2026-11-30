@@ -12,6 +12,10 @@ let stopping = false;
 
 function start() {
   child = spawn(process.execPath, [path.join(__dirname, 'bridge.js'), ...process.argv.slice(2)], { stdio: 'inherit' });
+  child.on('error', () => {
+    console.error('Cannot start the bridge. Check the Node installation and bridge files.');
+    process.exit(1);
+  });
   child.on('exit', (code) => {
     child = null;
     if (stopping) return;

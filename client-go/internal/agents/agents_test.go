@@ -2,7 +2,11 @@ package agents
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -101,18 +105,61 @@ func TestAgentParsers(t *testing.T) {
 	}
 }
 func TestRunMockClaude(t *testing.T) {
-	if os.PathSeparator == '\\' {
-		t.Skip("shell fixture is POSIX-only")
-	}
 	dir := t.TempDir()
-	script := filepath.Join(dir, "mock-claude")
-	payload := "#!/bin/sh\ncat >/dev/null\necho '{\"type\":\"assistant\",\"session_id\":\"abc\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"working\"}]}}'\necho '{\"type\":\"result\",\"session_id\":\"abc\",\"result\":\"TL;DR: pass\"}'\n"
-	if err := os.WriteFile(script, []byte(payload), 0755); err != nil {
-		t.Fatal(err)
-	}
+	t.Setenv("AZERMIND_AGENT_TEST_CLI", "echo")
+	script := os.Args[0]
 	var progress []string
 	result, err := Run(context.Background(), Request{Agent: "claude", CWD: dir, Prompt: "hello", Config: Config{Path: script}, Timeout: 3 * time.Second}, func(s string) { progress = append(progress, s) })
 	if err != nil || result.Text != "TL;DR: pass" || result.Session != "abc" || !reflect.DeepEqual(progress, []string{"working"}) {
 		t.Fatalf("result=%#v progress=%#v err=%v", result, progress, err)
+	}
+}
+
+func TestMain(m *testing.M) {
+	switch os.Getenv("AZERMIND_AGENT_TEST_CLI") {
+	case "echo":
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		fmt.Println(`{"type":"assistant","session_id":"abc","message":{"content":[{"type":"text","text":"working"}]}}`)
+		fmt.Println(`{"type":"result","session_id":"abc","result":"TL;DR: pass"}`)
+		os.Exit(0)
+	case "leaf":
+		time.Sleep(2 * time.Second)
+		_ = os.WriteFile(os.Getenv("AZERMIND_TEST_MARKER"), []byte("orphan"), 0600)
+		os.Exit(0)
+	case "tree":
+		child := exec.Command(os.Args[0])
+		child.Env = append(os.Environ(), "AZERMIND_AGENT_TEST_CLI=leaf")
+		child.Stdout, child.Stderr = os.Stdout, os.Stderr
+		if err := child.Start(); err != nil {
+			os.Exit(4)
+		}
+		fmt.Println(`{"type":"assistant","message":{"content":[{"type":"text","text":"child started"}]}}`)
+		time.Sleep(30 * time.Second)
+		os.Exit(0)
+	case "fail":
+		fmt.Fprint(os.Stderr, "sensitive-test-value")
+		os.Exit(17)
+	}
+	os.Exit(m.Run())
+}
+
+func TestOwnedRunCancelsDescendantsAndSanitizesFailure(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "orphan")
+	t.Setenv("AZERMIND_TEST_MARKER", marker)
+	t.Setenv("AZERMIND_AGENT_TEST_CLI", "tree")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	req := Request{Agent: "claude", CWD: t.TempDir(), Prompt: "test", Config: Config{Path: os.Args[0]}, Timeout: 6 * time.Second}
+	_, err := Run(ctx, req, func(string) { cancel() })
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancel error: %v", err)
+	}
+	time.Sleep(2100 * time.Millisecond)
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatal("descendant outlived cancellation")
+	}
+	t.Setenv("AZERMIND_AGENT_TEST_CLI", "fail")
+	if _, err := Run(context.Background(), req, nil); err == nil || strings.Contains(err.Error(), "sensitive-test-value") {
+		t.Fatalf("failure: %v", err)
 	}
 }

@@ -26,7 +26,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const readline = require('readline');
+const InputTransport = require('./input-transport');
 const { spawn } = require('child_process');
 const P = require('./protocol'); // the pure protocol code, unit-tested in tests/bridge_test.js
 const A = require('./agents');   // how each agent is launched and read, unit-tested in tests/agents_test.js
@@ -52,8 +52,24 @@ if (argv.includes('--help') || argv.includes('-h')) {
 let cfg;
 try { cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); }
 catch (e) {
-  console.error(`Cannot read ${CONFIG_FILE} (${e.message}).\nRun "node setup.js" in the azermind folder first.`);
+  console.error(`Cannot load bridge/config.json. Check that it exists and contains valid JSON.\nRun "node setup.js" in the azermind folder first.`);
   process.exit(2); // the supervisor doesn't restart on 2
+}
+if (!cfg || typeof cfg.addonDir !== 'string' || !cfg.addonDir.trim()) {
+  console.error('Cannot load bridge/config.json. Set addonDir to the game AddOns directory.');
+  process.exit(2);
+}
+require('./ownership').reserve(cfg.addonDir).then(startBridge, () => {
+  console.error('Cannot reserve the AzerMind installation lock. Stop the other client or check local port availability.');
+  process.exitCode = 2;
+});
+
+function startBridge(ownership) {
+if (!require('./ownership').catalogReady(cfg.addonDir)) {
+  ownership.close();
+  console.error('Catalog recovery is pending. Close WoW and run azermind catalog recover --addons with your AddOns directory.');
+  process.exitCode = 2;
+  return;
 }
 const modelCatalogs=ModelCatalogs.createCatalogs(() => cfg, {cacheFile:path.join(HERE,'model-catalog-cache.json')});
 const once = argv.includes('--once');
@@ -66,7 +82,7 @@ const exitWhenIdle = once || inject !== null;
 // The agent chats use unless they pick their own (/azermind agent, "agent=" flag).
 const DEFAULT_AGENT = A.normalizeAgent(cfg.agent || A.DEFAULT_AGENT);
 if (!DEFAULT_AGENT) {
-  console.error(`"agent": "${cfg.agent}" in ${CONFIG_FILE} is not one of ${A.agentIds().join(', ')}.`);
+  console.error(`Unsupported default agent in bridge/config.json. Choose one of ${A.agentIds().join(', ')}.`);
   process.exit(2);
 }
 
@@ -110,12 +126,7 @@ const CLIENT_DIR = cfg.addonDir ? path.dirname(path.dirname(cfg.addonDir)) : '';
 // Set up before the first login there was no account folder to point at: the
 // game creates it at login, so keep looking until it shows up.
 function findSavedVars() {
-  if (SAVED_VARS || !CLIENT_DIR) return;
-  const base = path.join(CLIENT_DIR, 'WTF', 'Account');
-  try {
-    const account = fs.readdirSync(base, { withFileTypes: true }).find(d => d.isDirectory() && d.name !== 'SavedVariables');
-    if (account) SAVED_VARS = path.join(base, account.name, 'SavedVariables', 'AzerMind.lua');
-  } catch {}
+  if (!cfg.savedVariablesFile) SAVED_VARS = InputTransport.savedVariablesFile(CLIENT_DIR);
 }
 
 let state = readJson(STATE_FILE, { lastId: 0, sessions: {}, handled: {} });
@@ -140,7 +151,7 @@ if (P.pruneStale(state, transcripts)) { saveState(); saveTranscripts(); }
 let pendingRestore = null;
 
 function saveTranscripts() {
-  try { atomicWrite(TRANSCRIPT_FILE, JSON.stringify(transcripts)); } catch (e) { log('could not save transcripts:', e.message); }
+  try { atomicWrite(TRANSCRIPT_FILE, JSON.stringify(transcripts)); } catch (e) { log('could not save transcripts'); }
 }
 
 // Chats the player deleted in game while a run for them was still going: the
@@ -175,7 +186,7 @@ function maybeOfferRestore(job) {
   saveTranscripts();
   if (chats.length) {
     pendingRestore = { token: job.session, chats };
-    log(`new addon session ${job.session}: offering ${chats.length} chat(s) to restore`);
+    log(`new addon session: offering ${chats.length} chat(s) to restore`);
   }
 }
 
@@ -183,6 +194,7 @@ function maybeOfferRestore(job) {
 // restore doesn't bring it back and its id can't resume the old agent session.
 function forgetChat(job) {
   if (!job.chat) return;
+  if (state.pendingReplies) delete state.pendingReplies[chatKey(job)];
   const had = !!transcripts.chats[job.chat];
   delete transcripts.chats[job.chat];
   forgotten.add(job.chat);
@@ -192,10 +204,10 @@ function forgetChat(job) {
   if (state.sessionAgent) delete state.sessionAgent[sessKey(job)];
   if (pendingRestore) pendingRestore.chats = pendingRestore.chats.filter(c => c.id !== job.chat);
   saveTranscripts();
-  log(`#${job.id}${job.session ? '@' + job.session : ''} forgot chat ${job.chat}${had ? '' : ' (nothing stored)'}`);
+  log(`#${job.id} forgot chat${had ? '' : ' (nothing stored)'}`);
 }
 
-let lastMtime = 0;
+let lastOutbox;
 const running = new Map(); // chatKey -> { job, child }
 const queued = new Map();  // chatKey -> job waiting for that chat (or for a free parallel slot)
 const live = new Map();    // chatKey -> latest record shown to the game
@@ -220,7 +232,7 @@ function log(...parts) {
   try { fs.appendFileSync(LOG_FILE, line + '\n'); } catch {}
 }
 
-const { pad3, chatKey, sessKey, SILENT_WAV, jobsFromStrip } = P;
+const { pad3, chatKey, sessKey, SILENT_WAV } = P;
 const slotNumber = id => P.slotNumber(id, SLOTS);
 const alreadyHandled = job => P.alreadyHandled(state, job);
 const markHandled = job => P.markHandled(state, job);
@@ -288,7 +300,7 @@ function takeMapCommands(job, text) {
   const { changed, notes } = P.applyMapCommands(state.map, cmds);
   if (changed) { saveState(); mapShareUntil = Date.now() + MAP_SHARE_MS; }
   const all = [...notes, ...errors];
-  log(`#${job.id} map: ${all.join('; ') || 'no change'} (version ${state.map.version})`);
+  log(`#${job.id} map: ${cmds.length} command(s), ${errors.length} parse error(s), version ${state.map.version}`);
   return { text: blocks.text, note: all.length ? `map: ${all.join('; ')}` : '' };
 }
 
@@ -303,7 +315,7 @@ function addonInstalled() {
 }
 
 function slotsInstalled() {
-  return fs.existsSync(path.join(cfg.addonDir, 'AzerMind_S001', 'Inbox.lua'));
+  return fs.existsSync(path.join(cfg.addonDir, 'AzerMind_S001'));
 }
 
 // The game will load *some* unused slot next, so every slot gets the full picture.
@@ -319,25 +331,28 @@ function publishNow(urgent = true) {
   } catch (e) {
     if (!warnedNoAddon) {
       warnedNoAddon = true;
-      log(`publish: cannot write ${INBOX_FILE} (${e.code || e.message}); addon not installed? run: node setup.js, then restart WoW`);
+      log(`publish: cannot write Inbox.lua; addon not installed? run: node setup.js, then restart WoW`);
     }
-    return;
+    return false;
   }
-  if (!slotsInstalled()) return;
+  if (!slotsInstalled()) return true;
   const body = slotFile('AzerMind_SlotData', records, urgent);
   for (let i = 1; i <= SLOTS; i++) {
-    try { atomicWrite(path.join(cfg.addonDir, 'AzerMind_S' + pad3(i), 'Inbox.lua'), body); } catch {}
+    try { atomicWrite(path.join(cfg.addonDir, 'AzerMind_S' + pad3(i), 'Inbox.lua'), body); } catch { return false; }
   }
   // The restore bundle is large; it rides along once and is then dropped.
   // (The game keeps loading fresh slots until it has read one carrying it.)
   if (pendingRestore) { pendingRestore.published = (pendingRestore.published || 0) + 1; if (pendingRestore.published >= 3) pendingRestore = null; }
+  return true;
 }
 
 // Final results publish immediately; progress is throttled. `key` is the chat
 // (record.session is the agent's session id, a different thing).
 function publish(key, record, urgent) {
+  live.delete(key);
   live.set(key, record);
-  if (urgent) { if (publishTimer) { clearTimeout(publishTimer); publishTimer = null; } publishNow(); return; }
+  if (live.size > 30) live.delete(live.keys().next().value);
+  if (urgent) { if (publishTimer) { clearTimeout(publishTimer); publishTimer = null; } return publishNow(); }
   const wait = (cfg.progressWriteMs || 3000) - (Date.now() - lastPublish);
   if (wait <= 0) publishNow(false);
   else if (!publishTimer) publishTimer = setTimeout(() => { publishTimer = null; publishNow(false); }, wait);
@@ -345,7 +360,7 @@ function publish(key, record, urgent) {
 
 function signal(kind, id, on) {
   const file = path.join(cfg.addonDir, 'AzerMind', kind, pad3(slotNumber(id)) + '.wav');
-  try { atomicWrite(file, on ? SILENT_WAV : Buffer.alloc(0)); } catch {}
+  try { atomicWrite(file, on ? SILENT_WAV : Buffer.alloc(0)); return true; } catch { return false; }
 }
 
 // Heartbeat: act/NNN/kk.wav flips valid for the k-th action of message NNN. The
@@ -389,29 +404,28 @@ function presenceBeat() {
 // ---------------------------------------------------------------------------
 
 // The reload path: the addon writes its outbox into SavedVariables on /reload.
-function readOutbox() {
-  let src;
-  try { src = fs.readFileSync(SAVED_VARS, 'utf8'); } catch { return null; }
-  return P.parseOutbox(src);
-}
+
 
 // The addon sends the player's in-game context (character, location, ...) with
 // its hello and again whenever it changes; an empty one means "context off".
 // It is kept in state.json so a restarted bridge still has it, and goes into
 // the agent's system prompt on every run (see protocol.systemPrompt).
 function setContext(job) {
-  const text = P.normalizeGameContext(job.ctx);
-  const prev = (state.context && state.context.text) || '';
-  if (text === prev) return;
-  state.context = text ? { text, at: Date.now(), session: job.session || '' } : null;
+  const session = job.session || '';
+  state.contextRevisions ||= {};
+  if (Object.hasOwn(state.contextRevisions, session) && state.contextRevisions[session] > job.id) return;
+  // A stale slot may still advertise a newer backend after switching to Node.
+  const text = cfg.gameContext === false || /^AMCTX/.test(job.ctx) ? '' : P.normalizeGameContext(job.ctx);
+  Object.defineProperty(state.contextRevisions, session, { value: job.id, writable: true, enumerable: true, configurable: true });
+  state.context = text ? { text, at: Date.now(), id: job.id, session } : null;
   saveState();
-  const who = (text.split('\n').find(l => /^Character:/i.test(l)) || text.split('\n')[0] || '').slice(0, 100);
-  log(`#${job.id}${job.session ? '@' + job.session : ''} game context ${text ? 'updated: ' + who : 'cleared'}`);
+  log(`#${job.id} game context ${text ? 'updated' : 'cleared'}`);
 }
 
-function gameContext() {
-  if (cfg.gameContext === false) return '';
-  return (state.context && state.context.text) || '';
+function gameContext(job) {
+  const ctx = state.context;
+  if (cfg.gameContext === false || !job || !job.session || !ctx || ctx.session !== job.session || ctx.id > job.id) return '';
+  return ctx.text || '';
 }
 
 // The addon/macro primer that goes into the system prompt with the context.
@@ -423,7 +437,7 @@ function primer() {
   if (!PRIMER_FILE) return '';
   const file = path.resolve(REPO, PRIMER_FILE);
   try { return fs.readFileSync(file, 'utf8'); } catch (e) {
-    if (!warnedNoPrimer) { warnedNoPrimer = true; log(`primer: cannot read ${file} (${e.code || e.message}); running without it`); }
+    if (!warnedNoPrimer) { warnedNoPrimer = true; log(`primer: could not read the configured file; running without it`); }
     return '';
   }
 }
@@ -444,7 +458,7 @@ function allowRules(agentId, rules) {
     onDisk.agents[agentId] = { ...(onDisk.agents[agentId] || {}), allowedTools: list };
     if (agentId === 'claude') delete onDisk.allowedTools;
     atomicWrite(CONFIG_FILE, JSON.stringify(onDisk, null, 2) + '\n');
-  } catch (e) { log('could not save config.json:', e.message); }
+  } catch (e) { log('could not save config.json'); }
   return added;
 }
 
@@ -453,8 +467,11 @@ function allowRules(agentId, rules) {
 // ---------------------------------------------------------------------------
 
 function submit(job) {
+  if (job.bench) job.receivedAtMs = Date.now();
   if (job.cancel) {
     const key = chatKey(job);
+    if (state.pendingReplies?.[key]?.id === job.cancel) delete state.pendingReplies[key];
+    if (live.get(key)?.id === job.cancel) live.delete(key);
     const active = running.get(key);
     markHandled({ ...job, id: job.cancel });
     if (queued.get(key)?.id === job.cancel) queued.delete(key);
@@ -528,7 +545,7 @@ function submit(job) {
     // Even an empty set: a client holding layers from a reset bridge must drop them.
     mapShareUntil = Date.now() + MAP_SHARE_MS;
     publishNow();
-    log(`hello from session ${job.session}${pendingRestore ? ' (restore offered)' : ''}`);
+    log(`hello received${pendingRestore ? ' (restore offered)' : ''}`);
     return;
   }
   const key = chatKey(job);
@@ -538,7 +555,7 @@ function submit(job) {
   if (q && q.id === job.id) return;
   if (cur || running.size >= MAX_PARALLEL) {
     queued.set(key, job);
-    log(`#${job.id}${job.session ? '@' + job.session : ''} queued (${cur ? 'chat busy' : running.size + ' running'})`);
+    log(`#${job.id} queued (${cur ? 'chat busy' : running.size + ' running'})`);
     return;
   }
   runJob(job);
@@ -554,15 +571,24 @@ function drainQueue() {
 }
 
 function runJob(job) {
+  if (cfg.gameContext === false) job = { ...job, text: P.withoutObservations(job.text) };
   const key = chatKey(job);
   const cwd = resolveCwd(job.cwd);
   job.cwd = cwd;
-  const tag = `#${job.id}${job.session ? '@' + job.session : ''}`;
+  const tag = `#${job.id}`;
   signal('sig', job.id, false);
   resetBeats(job.id);
   signal('ack', job.id, true);
+  if (typeof job.ctx === 'string' && job.ctx.startsWith('AMCTX')) {
+    finish(job, 'error', 'The companion changed. Reconnect AzerMind and send your question again.');
+    return;
+  }
+  if (state.contextRevisions && Object.hasOwn(state.contextRevisions, job.session) && state.contextRevisions[job.session] > job.id) {
+    finish(job, 'error', 'Character context changed before the request started. Send the question again to refresh it.');
+    return;
+  }
   if (!fs.existsSync(cwd)) {
-    log(`${tag} cwd does not exist: ${cwd}`);
+    log(`${tag} cwd does not exist: check the folder set for this chat`);
     const sibs = siblingFolders();
     finish(job, 'error', `Folder does not exist: ${cwd}\n` +
       `Paths are relative to ${DEFAULT_CWD}.` +
@@ -573,7 +599,7 @@ function runJob(job) {
   // Which agent: the chat's own (an "agent=" flag), else the bridge's default.
   const agentId = job.agent ? A.normalizeAgent(job.agent) : A.normalizeAgent(cfg.agent || DEFAULT_AGENT);
   if (!agentId) {
-    log(`${tag} unknown agent "${job.agent}"`);
+    log(`${tag} unknown agent selected`);
     finish(job, 'error', `Unknown agent "${job.agent}". This bridge knows: ${A.agentIds().join(', ')}.\n` +
       `Use /azermind agent <name> to pick one, or /azermind agent alone for the default (${DEFAULT_AGENT}).`);
     return;
@@ -587,13 +613,13 @@ function runJob(job) {
   }
   const cmd = A.resolveCommand(agentId, acfg);
   if (!cmd.found) {
-    log(`${tag} ${agentId} not found: ${cmd.note}`);
+    log(`${tag} ${agentId} not found`);
     finish(job, 'error', `${agent.name} is not installed on the bridge PC: ${cmd.note}.`);
     return;
   }
   const skey = sessKey(job);
   {
-    const settingsKey = JSON.stringify([acfg.model || '', acfg.reasoning || '']);
+    const settingsKey = JSON.stringify([acfg.model || '', acfg.reasoning || '', job.session || '', cfg.gameContext !== false]);
     state.sessionSettings = state.sessionSettings || {};
     if (state.sessionSettings[skey] && state.sessionSettings[skey] !== settingsKey) { delete state.sessions[skey]; delete state.sessions[key]; }
     state.sessionSettings[skey] = settingsKey;
@@ -603,23 +629,23 @@ function runJob(job) {
   // that made it, so a chat that changes either starts fresh.
   const prevCwd = state.sessionCwd && state.sessionCwd[skey];
   if (prevCwd && !sameFolder(prevCwd, cwd) && state.sessions[skey]) {
-    log(`${tag} folder changed (${prevCwd} -> ${cwd}): new session`);
+    log(`${tag} folder changed: new session`);
     delete state.sessions[skey]; delete state.sessions[key];
   }
   const prevAgent = (state.sessionAgent && state.sessionAgent[skey]) || 'claude';
   if (prevAgent !== agentId && state.sessions[skey]) {
-    log(`${tag} agent changed (${prevAgent} -> ${agentId}): new session`);
+    log(`${tag} agent changed: new session`);
     delete state.sessions[skey]; delete state.sessions[key];
   }
   if (Array.isArray(job.allow) && job.allow.length) {
     const added = allowRules(agentId, job.allow);
-    log(`${tag} allowed for ${agentId}: ${job.allow.join(', ')}${added.length ? '' : ' (already allowed)'}`);
+    log(`${tag} ${added.length} permission rule(s) added for ${agentId}`);
   }
   maybeOfferRestore(job);
-  noteMessage(job, 'user', job.text);
+  noteMessage(job, 'user', P.withoutObservations(job.text));
   const resume = state.sessions[skey] || state.sessions[key];
 
-  const ctx = gameContext();
+  const ctx = gameContext(job);
   const system = P.systemPrompt(ctx, primer());
   const systemShort = P.systemPrompt(ctx, '');
   const promptFile = path.join(TMP_DIR, `prompt-${job.id}-${Date.now().toString(36)}.txt`);
@@ -639,9 +665,10 @@ function runJob(job) {
     fs.mkdirSync(MAP_DIR, { recursive: true });
     fs.rmSync(mapFileFor(job), { force: true });
     env.AZERMIND_MAP_FILE = mapFileFor(job);
-  } catch (e) { log(`${tag} map file unavailable: ${e.message}`); }
+  } catch (e) { log(`${tag} map file unavailable`); }
 
-  log(`${tag} (${job.via}) ${agent.name} starting in ${cwd}${resume ? ' (resume ' + resume.slice(0, 8) + ')' : ' (new session)'}${ctx ? ' [game context]' : ''}${running.size ? ' [' + (running.size + 1) + ' running]' : ''}`);
+  log(`${tag} (${job.via}) ${agent.name} starting ${resume ? '(resumed)' : '(new session)'}${ctx ? ' [game context]' : ''}${running.size ? ' [' + (running.size + 1) + ' running]' : ''}`);
+  const providerStart = job.bench ? performance.now() : null;
   const child = spawn(cmd.file, args, { cwd, env, windowsHide: true, stdio: [input.stdin !== undefined ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
   running.set(key, { job, child });
   publish(key, { chat: job.chat, id: job.id, status: 'working', text: resume ? 'thinking...' : 'starting a new session...', cwd, session: resume, agent: agentId }, true);
@@ -687,7 +714,7 @@ function runJob(job) {
       const detail = err instanceof Error ? err.message : String(err);
       result = { text: `${agent.name} returned an unreadable event.`, error: true };
       notes.push(`${agent.name} event parser failed: ${detail}`);
-      log(`${tag} parser error: ${err && err.stack ? err.stack : detail}`);
+      log(`${tag} parser error: malformed provider event`);
       return;
     }
     if (r.session) sessionId = r.session;
@@ -729,6 +756,7 @@ function runJob(job) {
   });
 
   child.on('close', (code) => {
+    if (providerStart !== null) job.providerMs = Math.round(performance.now() - providerStart);
     cleanup();
     if (child.wowCancelled) return;
     if (agent.stream === 'text') {
@@ -768,7 +796,6 @@ function finish(job, status, text, session, denied) {
   job.finished = true;
   running.delete(chatKey(job));
   markHandled(job);
-  saveState();
   // A finished reply ends with the "TL;DR:" block the system prompt asks for:
   // that part is what the game chat prints; the window gets the whole reply.
   let summary = '';
@@ -783,11 +810,33 @@ function finish(job, status, text, session, denied) {
     summary = P.stripMacroBlocks(summary);
   }
   noteMessage(job, status === 'done' ? 'assistant' : 'system', status === 'done' ? text : 'Bridge error: ' + text);
-  publish(chatKey(job), { chat: job.chat, id: job.id, status, text, summary, cwd: job.cwd, session, denied, macros, agent: job.agent || '' }, true);
-  signal('sig', job.id, true);
-  log(`#${job.id}${job.session ? '@' + job.session : ''} ${status} (${text.length} chars${summary ? ', summary ' + summary.length : ', no summary'})`);
+  // The durable record uses the same JSON shape as Go. Numeric and texture
+  // macro icons are both stored as strings and restored to their Lua type.
+  state.pendingReplies ??= {};
+  const key = chatKey(job);
+  state.pendingReplies[key] = { chat: job.chat, id: job.id, status, text, summary, cwd: job.cwd, session, denied, providerMs: job.providerMs,
+    receivedAtMs: job.receivedAtMs, readyAtMs: job.bench ? Date.now() : undefined,
+    macros: macros.map(m => ({ ...m, icon: String(m.icon ?? '') })), agent: job.agent || '' };
+  const delivered = retryTerminalReplies();
+  log(`#${job.id} ${status} (${text.length} chars${summary ? ', summary ' + summary.length : ', no summary'})`);
   drainQueue();
-  if (exitWhenIdle && running.size === 0) process.exit(status === 'done' ? 0 : 1);
+  if (exitWhenIdle && running.size === 0) process.exit(status === 'done' && delivered ? 0 : 1);
+}
+
+function retryTerminalReplies() {
+  const pending = Object.entries(state.pendingReplies || {}).sort((a, b) => a[1].id - b[1].id);
+  if (!pending.length) return true;
+  // Persist dedup and result together before notifying the game.
+  try { saveState(); } catch { return false; }
+  for (const [key, record] of pending) {
+    const macros = (record.macros || []).map(m => ({ ...m,
+      icon: /^\d{1,9}$/.test(m.icon) ? Number(m.icon) : (m.icon || null) }));
+    if (!publish(key, { ...record, macros }, true)) continue;
+    if (slotsInstalled() && !signal('sig', record.id, true)) continue;
+    delete state.pendingReplies[key];
+    try { saveState(); } catch { state.pendingReplies[key] = record; }
+  }
+  return !Object.keys(state.pendingReplies).length;
 }
 
 // ---------------------------------------------------------------------------
@@ -795,91 +844,39 @@ function finish(job, status, text, session, denied) {
 // ---------------------------------------------------------------------------
 
 function pollSavedVariables() {
+  retryTerminalReplies();
   findSavedVars();
   let st;
   try { st = fs.statSync(SAVED_VARS); } catch { return; }
-  if (st.mtimeMs === lastMtime) return;
-  lastMtime = st.mtimeMs;
-  const job = readOutbox();
+  if (lastOutbox?.file === SAVED_VARS && lastOutbox.mtime === st.mtimeMs && lastOutbox.size === st.size) return;
+  const job = InputTransport.readOutbox(SAVED_VARS);
+  if (job === undefined) return;
+  lastOutbox = { file: SAVED_VARS, mtime: st.mtimeMs, size: st.size };
   if (job) submit(job);
-}
-
-// Windows: capture.ps1 (GDI). macOS: capture_mac.py (native screencapture). Elsewhere: capture_x11.py (Wine/X11).
-function captureCommand() {
-  if (process.platform === 'win32') {
-    return ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERE, 'capture.ps1'),
-      '-Cell', String(cap.cellPx), '-Cells', String(cap.cellsPerRow), '-MaxRows', String(cap.maxRows),
-      '-IntervalMs', String(cap.intervalMs), '-ProcessName', cap.processName, '-ClientFolder', path.basename(CLIENT_DIR)]];
-  }
-  if (process.platform === 'darwin') {
-    const args = [path.join(HERE, 'capture_mac.py'),
-      '--cell', String(cap.cellPx), '--cells', String(cap.cellsPerRow), '--max-rows', String(cap.maxRows),
-      '--interval-ms', String(cap.intervalMs), '--process-name', cap.processName];
-    if (cap.windowName) args.push('--window-name', cap.windowName);
-    return [cap.python || 'python3', args];
-  }
-  const args = [path.join(HERE, 'capture_x11.py'),
-    '--cell', String(cap.cellPx), '--cells', String(cap.cellsPerRow), '--max-rows', String(cap.maxRows),
-    '--interval-ms', String(cap.intervalMs), '--process-name', cap.processName];
-  if (cap.windowName) args.push('--window-name', cap.windowName);
-  if (cap.keepComposited) args.push('--keep-composited');
-  return [cap.python || 'python3', args];
-}
-
-function startCapture() {
-	const assemble = P.createStripAssembler();
-  const [cmd, args] = captureCommand();
-  const ps = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  const rl = readline.createInterface({ input: ps.stdout });
-  rl.on('line', (line) => {
-    let ev;
-    try { ev = JSON.parse(line); } catch { return; }
-    if (ev.info) { log('capture:', ev.info); return; }
-    if (ev.warn) { log('capture:', ev.warn); return; }
-    if (ev.error) { log('capture error:', ev.error); return; }
-    if (typeof ev.id === 'number') {
-      const payload = assemble(ev.text);
-      if (payload === null) return;
-      const jobs = jobsFromStrip(ev.id, payload);
-      log(`strip #${ev.id}: ${jobs.length} message(s)`);
-      for (const job of jobs) submit(job);
-    }
-  });
-  ps.stderr.on('data', (d) => log('capture stderr:', String(d).trim().slice(0, 300)));
-  ps.on('error', (err) => log(`capture could not start (${cmd}): ${err.message}`));
-  ps.on('close', (code) => {
-    log(`capture exited (${code}); restarting in 5 s`);
-    setTimeout(startCapture, 5000);
-  });
 }
 
 function agentLine(id) {
   const acfg = A.agentConfig(cfg, id);
   const cmd = A.resolveCommand(id, acfg);
-  if (!cmd.found) return `not found - ${cmd.note}`;
-  const where = cmd.args.length ? `${cmd.file} ${cmd.args.join(' ')}` : cmd.file;
-  const rules = Array.isArray(acfg.allowedTools) ? acfg.allowedTools.length : 0;
-  return `${where}  [${acfg.permissionMode || 'acceptEdits'}${id === 'codex' ? '' : ', ' + rules + ' allowed tool rules'}${acfg.model ? ', model ' + acfg.model : ''}]`;
+  return cmd.found ? 'available' : 'not found';
 }
 
 function banner() {
   console.log('AzerMind bridge');
-  console.log(`  folder   : ${DEFAULT_CWD}  (${DEFAULT_CWD_SOURCE}; chats can override with /azermind cd)`);
-  console.log(`  addons   : ${cfg.addonDir}`);
+  console.log(`  folder   : selected by ${DEFAULT_CWD_SOURCE}; chats can override with /azermind cd`);
   if (path.basename(CLIENT_DIR) === '_classic_beta_' && fs.existsSync(path.join(path.dirname(CLIENT_DIR), '_forever_'))) {
     console.log('  WARNING  : this config is on the beta client, but _forever_ is installed - run: node setup.js, then restart WoW');
   }
   console.log(`  addon    : ${addonInstalled() ? 'installed' : 'NOT INSTALLED - run: node setup.js, then restart WoW'}`);
   console.log(`  slots    : ${slotsInstalled() ? SLOTS + ' installed' : 'NOT INSTALLED - run: node setup.js (or node bridge/install-slots.js), then restart WoW'}`);
-  console.log(`  capture  : ${cap.enabled ? 'on (' + cap.processName + ', ' + cap.cellsPerRow + 'x' + cap.maxRows + ' cells of ' + cap.cellPx + 'px)' : 'off'}`);
+  console.log(`  capture  : ${cap.enabled ? 'on' : 'off'}`);
   console.log(`  parallel : up to ${MAX_PARALLEL} chats at once`);
-  console.log(`  fallback : ${SAVED_VARS || 'waiting for the first login'}`);
+  console.log(`  fallback : ${SAVED_VARS ? 'configured' : 'waiting for an unambiguous game account'}`);
   console.log(`  agent    : ${DEFAULT_AGENT} (default; chats pick their own with /azermind agent)`);
   for (const id of A.agentIds()) console.log(`  ${id.padEnd(9)}: ${agentLine(id)}`);
   console.log(`  sessions : ${Object.keys(state.sessions).length} saved`);
-  const ctx = gameContext();
-  console.log(`  context  : ${cfg.gameContext === false ? 'off (gameContext in config.json)' : ctx ? (ctx.split('\n').find(l => /^Character:/i.test(l)) || ctx.split('\n')[0]).slice(0, 100) : 'none yet (the addon sends it with its hello; /azermind context in game)'}`);
-  console.log(`  primer   : ${!PRIMER_FILE ? 'off (primerFile in config.json)' : primer() ? path.resolve(REPO, PRIMER_FILE) + ' (' + primer().length + ' chars, with the context)' : 'NOT FOUND: ' + path.resolve(REPO, PRIMER_FILE)}`);
+  console.log(`  context  : ${cfg.gameContext === false ? 'off' : 'scoped to the sending session'}`);
+  console.log(`  primer   : ${!PRIMER_FILE ? 'off' : primer() ? 'available' : 'configured file unavailable'}`);
   console.log('Leave this window open while you play. Ctrl+C to stop.\n');
 }
 
@@ -891,11 +888,19 @@ if (inject !== null) {
 } else {
   pollSavedVariables();
   if (once) {
-    if (running.size === 0) { console.log('nothing pending'); process.exit(0); }
+    if (running.size === 0) {
+      const pending = Object.keys(state.pendingReplies || {}).length;
+      console.log(pending ? 'Reply delivery pending. Check slot directory permissions.' : 'nothing pending');
+      process.exit(pending ? 1 : 0);
+    }
   } else {
     setInterval(pollSavedVariables, cfg.pollMs || 750);
     presenceBeat();
     setInterval(presenceBeat, cfg.presenceIntervalMs || 30000);
-    if (cap.enabled) startCapture();
+    if (cap.enabled) InputTransport.startCapture(cap, HERE, CLIENT_DIR, submit, log);
   }
+}
+
+// Keep a strong reference to the installation reservation for the process lifetime.
+process.once('exit', () => ownership.close());
 }

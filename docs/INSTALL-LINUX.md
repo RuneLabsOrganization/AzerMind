@@ -1,5 +1,7 @@
 # Installing on Linux (Wine)
 
+> **Advanced / source installation reference.** This document describes the manual Node.js bridge, not the CurseForge + packaged Client flow. Player-facing Windows, macOS, Linux and agent preparation guides are maintained in [the website guides](../website/guides.html). Packaged Client installation remains subject to release validation.
+
 The addon is the same; only the bridge's screen capture differs. On Linux the bridge runs `bridge/capture_x11.py` (python3 + libX11 through ctypes, no packages to install) instead of `capture.ps1`, and writes the slot files straight into the Wine prefix.
 
 ## Requirements

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { inflateSync } = require('node:zlib');
+const factionLabels = require('./quest-reputation-factions.json');
 
 function decodeCBOR(bytes) {
   let offset = 0;
@@ -116,7 +117,18 @@ function build(sourceDir, output=path.join(__dirname,'..','addon','AzerMind_Data
   }
   const pick=(records,fields)=>Object.fromEntries(Object.entries(records).map(([id,row])=>[id,Object.fromEntries(fields.filter(k=>row[k]!==undefined).map(k=>[k,row[k]]))]));
   const itemIndex=pick(items,['id','name','requiredLevel','itemLevel','classID','subclassID']);
-  const questIndex=pick(quests,['id','name','level','zoneID','cityIDs','requiredLevel','requiredRaces','requiredClasses']);
+  const questIndex=pick(quests,['id','name','level','zoneID','cityIDs','requiredLevel','requiredRaces','requiredClasses','requiredMinRep','requiredMaxRep']);
+  const factionIDs=new Set();
+  for(const quest of Object.values(quests)) {
+    for(const pair of [quest.requiredMinRep,quest.requiredMaxRep]) {
+      if(pair) factionIDs.add(pair[0]);
+    }
+  }
+  const core=path.join(path.dirname(output),'AzerMind');
+  fs.mkdirSync(core,{recursive:true});
+  const sortedFactions=[...factionIDs].sort((a,b)=>a-b);
+  const names=Object.fromEntries(sortedFactions.filter(id=>factionLabels.names[id]).map(id=>[id,factionLabels.names[id]]));
+  fs.writeFileSync(path.join(core,'QuestReputationFactions.lua'),'-- Generated from the bundled quest reputation requirements. See AzerMind_Data/NOTICE.md.\nAzerMind.QuestReputationFactionIDs = '+lua(sortedFactions)+'\nAzerMind.QuestReputationFactionNames = '+lua(names)+'\n');
   fs.writeFileSync(path.join(output,'Catalog.lua'),'-- Generated lightweight search index. See NOTICE.md.\nAzerMindCatalog='+lua({manifest,loaded:{},itemIndex:{},questIndex:{},items:{},quests:{},npcs:{},objects:{}})+'\n');
   function writeModule(dir,name,groups,initial=[],part) {
     fs.mkdirSync(dir,{recursive:true}); const files=[...initial];
@@ -141,9 +153,11 @@ function build(sourceDir, output=path.join(__dirname,'..','addon','AzerMind_Data
   fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   for(const file of ['LICENSE.md','gpl-3.0.md']) fs.copyFileSync(path.join(sourceDir,file),path.join(output,'SOURCE-'+file));
   fs.writeFileSync(path.join(output,'NOTICE.md'),'# Catalog provenance\n\nDerived from QuestieDB '+manifest.version+' (https://github.com/Questie/QuestieDB), commit '+manifest.commit+'.\nOriginal contributors and licensing limitations are preserved in SOURCE-LICENSE.md; GPL text is in SOURCE-gpl-3.0.md. No name or logo rights are claimed.\n\nThis snapshot uses the baked Forever base and static corrections. Runtime dynamic corrections are not executed. Coverage is not a guarantee of live Forever accuracy. Unknown fields remain unknown. Item reward links are derived from item.questRewards and may be incomplete.\n');
+  fs.appendFileSync(path.join(output,'NOTICE.md'),'\nEnglish faction labels are derived from '+factionLabels.source+', commit '+factionLabels.commit+'. Quest requirements retain the version of the snapshot above.\n');
   const changes={previous:previous?.sha256||null,current:manifest.sha256,counts:manifest.counts,warnings,diff};
   fs.writeFileSync(path.join(output,'build-report.json'),JSON.stringify(changes,null,2)+'\n');
   fs.writeFileSync(path.join(output,'record-hashes.json'),JSON.stringify(index)+'\n');
+  require('./build-knowledge').build(output);
   return manifest;
 }
 module.exports={decodeCBOR,metadata,stored,entityRows,lua,build,questCities};

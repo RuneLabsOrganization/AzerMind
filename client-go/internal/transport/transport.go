@@ -135,13 +135,16 @@ func InstallSlots(in Config) (made, kept int, err error) {
 }
 
 type Publisher struct {
-	Config   Config
-	Mu       sync.Mutex
-	Live     map[string]protocol.Reply
-	Order    []string
-	Presence int
-	Beats    map[int]int
-	Opts     protocol.LuaOptions
+	Config        Config
+	Mu            sync.Mutex
+	Live          map[string]protocol.Reply
+	Order         []string
+	Presence      int
+	Beats         map[int]int
+	Opts          protocol.LuaOptions
+	receipts      []protocol.Reply // separate from chat results so an ACK cannot evict its terminal
+	receiptsDirty bool
+	firstWrites   map[string]map[int]int64
 }
 
 func NewPublisher(c Config, opt protocol.LuaOptions) *Publisher {
@@ -150,34 +153,152 @@ func NewPublisher(c Config, opt protocol.LuaOptions) *Publisher {
 func (p *Publisher) Publish(key string, reply protocol.Reply) error {
 	p.Mu.Lock()
 	defer p.Mu.Unlock()
-	if _, exists := p.Live[key]; !exists {
-		p.Order = append(p.Order, key)
+	for i, previous := range p.Order {
+		if previous == key {
+			p.Order = append(p.Order[:i], p.Order[i+1:]...)
+			break
+		}
+	}
+	p.Order = append(p.Order, key)
+	if len(p.Order) > 30 {
+		delete(p.Live, p.Order[0])
+		p.Order = p.Order[1:]
 	}
 	p.Live[key] = reply
-	return p.publishLocked()
+	return p.publishLocked(reply.Status == "working")
 }
-func (p *Publisher) PublishNow() error { p.Mu.Lock(); defer p.Mu.Unlock(); return p.publishLocked() }
-func (p *Publisher) publishLocked() error {
-	records := make([]protocol.Reply, 0, len(p.Order))
-	for _, key := range p.Order {
-		records = append(records, p.Live[key])
+func (p *Publisher) PublishNow() error {
+	p.Mu.Lock()
+	defer p.Mu.Unlock()
+	return p.publishLocked(false)
+}
+
+// Accepted returns the retained admission result, including whether this
+// companion applied the context. Never synthesize that fact from a WAV or
+// from the on-disk provider deduplication marker after a restart.
+func (p *Publisher) Accepted(j protocol.Job) (protocol.Reply, bool) {
+	p.Mu.Lock()
+	defer p.Mu.Unlock()
+	for _, r := range p.receipts {
+		if r.ID == j.ID && r.Session == j.Session && r.Chat == j.Chat && r.Status == "ack" {
+			return r, true
+		}
 	}
-	if len(records) > 30 {
-		records = records[len(records)-30:]
+	return protocol.Reply{}, false
+}
+
+func (p *Publisher) PublishReceipt(r protocol.Reply) error {
+	p.Mu.Lock()
+	defer p.Mu.Unlock()
+	found := false
+	for i, old := range p.receipts {
+		if r.ID == old.ID && r.Session == old.Session && r.Chat == old.Chat {
+			found = true
+			clearBase := r.ContextApplied != nil && !*r.ContextApplied && old.ContextApplied != nil && *old.ContextApplied
+			if old.Status != r.Status || clearBase {
+				p.receipts[i] = r
+				p.receiptsDirty = true
+			}
+			break
+		}
 	}
-	// A single snapshot is copied to every slot: a game reload can consume any unused slot.
-	if err := AtomicWrite(p.Config.InboxFile, []byte(protocol.LuaTable("AzerMind_Inbox", records, p.Opts))); err != nil {
-		return err
+	if !found {
+		const limit = 32
+		if len(p.receipts) == limit {
+			p.receipts = p.receipts[1:]
+		}
+		p.receipts = append(p.receipts, r)
+		p.receiptsDirty = true
 	}
-	if _, err := os.Stat(filepath.Join(p.Config.AddonDir, "AzerMind_S001", "Inbox.lua")); err != nil {
-		return nil
-	}
-	body := []byte(protocol.LuaTable("AzerMind_SlotData", records, p.Opts))
-	for i := 1; i <= p.Config.Slots; i++ {
-		if err := AtomicWrite(filepath.Join(p.Config.AddonDir, "AzerMind_S"+protocol.Pad3(i), "Inbox.lua"), body); err != nil {
+	if p.receiptsDirty {
+		if err := p.publishLocked(false); err != nil {
 			return err
 		}
 	}
+	return p.Signal("ack", r.ID, true)
+}
+
+// A canceled result may have been retained while one slot failed to write.
+func (p *Publisher) Discard(key string, id int) {
+	p.Mu.Lock()
+	defer p.Mu.Unlock()
+	if r, ok := p.Live[key]; !ok || r.ID != id {
+		return
+	}
+	delete(p.Live, key)
+	for i, k := range p.Order {
+		if k == key {
+			p.Order = append(p.Order[:i], p.Order[i+1:]...)
+			return
+		}
+	}
+}
+func (p *Publisher) publishLocked(progress bool) error {
+	opt := p.Opts
+	if progress && !opt.Map.FitsProgress() {
+		opt.Map = nil
+	}
+	records := make([]protocol.Reply, 0, len(p.Order)+len(p.receipts))
+	records = append(records, p.receipts...)
+	// The timestamp is per destination. A player can load any unused slot.
+	// Preserve the first observed write across unrelated snapshot rewrites.
+	type timing struct {
+		index  int
+		writes map[int]int64
+	}
+	var timed []timing
+	nextWrites := make(map[string]map[int]int64)
+	for _, key := range p.Order {
+		reply := p.Live[key]
+		records = append(records, reply)
+		if reply.ReadyAtMS > 0 {
+			token := fmt.Sprintf("%s/%d/%d", key, reply.ID, reply.ReadyAtMS)
+			writes := p.firstWrites[token]
+			if writes == nil {
+				writes = make(map[int]int64)
+			}
+			nextWrites[token] = writes
+			timed = append(timed, timing{len(records), writes})
+		}
+	}
+	p.firstWrites = nextWrites
+	write := func(path, global string, dest int, body []byte) error {
+		now := time.Now().UnixMilli()
+		for _, t := range timed {
+			stamp := t.writes[dest]
+			if stamp == 0 {
+				stamp = now
+			}
+			body = fmt.Appendf(body, "%s.replies[%d].publishedAtMs = %d\n", global, t.index, stamp)
+		}
+		if err := AtomicWrite(path, body); err != nil {
+			return err
+		}
+		for _, t := range timed {
+			if t.writes[dest] == 0 {
+				t.writes[dest] = now
+			}
+		}
+		return nil
+	}
+	// A single snapshot is copied to every slot: a game reload can consume any unused slot.
+	if err := write(p.Config.InboxFile, "AzerMind_Inbox", 0, []byte(protocol.LuaTable("AzerMind_Inbox", records, opt))); err != nil {
+		return err
+	}
+	if _, err := os.Stat(filepath.Join(p.Config.AddonDir, "AzerMind_S001")); err != nil {
+		if os.IsNotExist(err) {
+			p.receiptsDirty = false
+			return nil
+		} // reload-only installation
+		return err
+	}
+	body := []byte(protocol.LuaTable("AzerMind_SlotData", records, opt))
+	for i := 1; i <= p.Config.Slots; i++ {
+		if err := write(filepath.Join(p.Config.AddonDir, "AzerMind_S"+protocol.Pad3(i), "Inbox.lua"), "AzerMind_SlotData", i, body); err != nil {
+			return err
+		}
+	}
+	p.receiptsDirty = false
 	return nil
 }
 func (p *Publisher) Signal(kind string, id int, on bool) error {

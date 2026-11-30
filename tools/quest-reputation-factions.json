@@ -1,0 +1,32 @@
+{
+  "source": "QuestieDB 1.1.7, src/corrections/enum/factions.lua",
+  "commit": "01902c6c35cc09efdc41f4e731f701e63f98f67d",
+  "sourceSHA256": "256f44abf848233f994fcd6e2f36f89f08e15c117ba69e18cbe7883f2271acfc",
+  "names": {
+    "21": "Booty Bay",
+    "59": "Thorium Brotherhood",
+    "72": "Stormwind",
+    "87": "Bloodsail Buccaneers",
+    "92": "Gelkis Clan Centaur",
+    "93": "Magram Clan Centaur",
+    "270": "Zandalar Tribe",
+    "349": "Ravenholdt",
+    "369": "Gadgetzan",
+    "470": "Ratchet",
+    "509": "The League of Arathor",
+    "510": "The Defilers",
+    "529": "Argent Dawn",
+    "576": "Timbermaw Hold",
+    "577": "Everlook",
+    "589": "Wintersaber Trainers",
+    "609": "Cenarion Circle",
+    "729": "Frostwolf Clan",
+    "730": "Stormpike Guard",
+    "889": "Warsong Outriders",
+    "890": "Silverwing Sentinels",
+    "909": "Darkmoon Faire",
+    "910": "Brood of Nozdormu",
+    "2586": "Azeroth Commerce Authority",
+    "2587": "Durotar Supply and Logistics"
+  }
+}

@@ -9,12 +9,15 @@ bridge/tmp/
 # tooling
 node_modules/
 bridge/model-catalog-cache.json
+bridge/last-good-Knowledge.json.gz
+bridge/previous-Knowledge.json.gz
 tests/tmp/
 
 # OS / local artifacts
 .DS_Store
 *.zip
 bridge/probe.png
+releases/client-candidate/
 bridge/mapjobs/
 __pycache__/
 

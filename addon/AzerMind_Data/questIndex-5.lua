@@ -41,100 +41,100 @@ AzerMindCatalog.questIndex[9028]={["id"]=9028,["name"]="The Source Revealed",["l
 AzerMindCatalog.questIndex[9029]={["id"]=9029,["name"]="A Bubbling Cauldron",["level"]=60,["zoneID"]=-22,["cityIDs"]={},["requiredLevel"]=1}
 AzerMindCatalog.questIndex[9032]={["id"]=9032,["name"]="Bodley's Unfortunate Fate",["level"]=60,["zoneID"]=25,["cityIDs"]={1637},["requiredLevel"]=58,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[9033]={["id"]=9033,["name"]="Echoes of War",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9034]={["id"]=9034,["name"]="Dreadnaught Breastplate",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9036]={["id"]=9036,["name"]="Dreadnaught Legplates",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9037]={["id"]=9037,["name"]="Dreadnaught Helmet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9038]={["id"]=9038,["name"]="Dreadnaught Pauldrons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9039]={["id"]=9039,["name"]="Dreadnaught Sabatons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9040]={["id"]=9040,["name"]="Dreadnaught Gauntlets",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9041]={["id"]=9041,["name"]="Dreadnaught Waistguard",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9042]={["id"]=9042,["name"]="Dreadnaught Bracers",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1}
-AzerMindCatalog.questIndex[9043]={["id"]=9043,["name"]="Redemption Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
-AzerMindCatalog.questIndex[9044]={["id"]=9044,["name"]="Redemption Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
-AzerMindCatalog.questIndex[9045]={["id"]=9045,["name"]="Redemption Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
-AzerMindCatalog.questIndex[9046]={["id"]=9046,["name"]="Redemption Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
-AzerMindCatalog.questIndex[9047]={["id"]=9047,["name"]="Redemption Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
-AzerMindCatalog.questIndex[9048]={["id"]=9048,["name"]="Redemption Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
-AzerMindCatalog.questIndex[9049]={["id"]=9049,["name"]="Redemption Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
-AzerMindCatalog.questIndex[9050]={["id"]=9050,["name"]="Redemption Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2}
+AzerMindCatalog.questIndex[9034]={["id"]=9034,["name"]="Dreadnaught Breastplate",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9036]={["id"]=9036,["name"]="Dreadnaught Legplates",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9037]={["id"]=9037,["name"]="Dreadnaught Helmet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9038]={["id"]=9038,["name"]="Dreadnaught Pauldrons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9039]={["id"]=9039,["name"]="Dreadnaught Sabatons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9040]={["id"]=9040,["name"]="Dreadnaught Gauntlets",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9041]={["id"]=9041,["name"]="Dreadnaught Waistguard",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9042]={["id"]=9042,["name"]="Dreadnaught Bracers",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9043]={["id"]=9043,["name"]="Redemption Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9044]={["id"]=9044,["name"]="Redemption Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9045]={["id"]=9045,["name"]="Redemption Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9046]={["id"]=9046,["name"]="Redemption Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9047]={["id"]=9047,["name"]="Redemption Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9048]={["id"]=9048,["name"]="Redemption Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9049]={["id"]=9049,["name"]="Redemption Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9050]={["id"]=9050,["name"]="Redemption Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=2,["requiredMinRep"]={529,9000}}
 AzerMindCatalog.questIndex[9051]={["id"]=9051,["name"]="Toxic Test",["level"]=52,["zoneID"]=-263,["cityIDs"]={},["requiredLevel"]=50,["requiredClasses"]=1024}
 AzerMindCatalog.questIndex[9052]={["id"]=9052,["name"]="Bloodpetal Poison",["level"]=52,["zoneID"]=-263,["cityIDs"]={},["requiredLevel"]=50,["requiredClasses"]=1024}
 AzerMindCatalog.questIndex[9053]={["id"]=9053,["name"]="A Better Ingredient",["level"]=52,["zoneID"]=-263,["cityIDs"]={},["requiredLevel"]=50,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9054]={["id"]=9054,["name"]="Cryptstalker Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
-AzerMindCatalog.questIndex[9055]={["id"]=9055,["name"]="Cryptstalker Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
-AzerMindCatalog.questIndex[9056]={["id"]=9056,["name"]="Cryptstalker Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
-AzerMindCatalog.questIndex[9057]={["id"]=9057,["name"]="Cryptstalker Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
-AzerMindCatalog.questIndex[9058]={["id"]=9058,["name"]="Cryptstalker Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
-AzerMindCatalog.questIndex[9059]={["id"]=9059,["name"]="Cryptstalker Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
-AzerMindCatalog.questIndex[9060]={["id"]=9060,["name"]="Cryptstalker Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
-AzerMindCatalog.questIndex[9061]={["id"]=9061,["name"]="Cryptstalker Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4}
+AzerMindCatalog.questIndex[9054]={["id"]=9054,["name"]="Cryptstalker Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9055]={["id"]=9055,["name"]="Cryptstalker Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9056]={["id"]=9056,["name"]="Cryptstalker Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9057]={["id"]=9057,["name"]="Cryptstalker Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9058]={["id"]=9058,["name"]="Cryptstalker Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9059]={["id"]=9059,["name"]="Cryptstalker Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9060]={["id"]=9060,["name"]="Cryptstalker Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9061]={["id"]=9061,["name"]="Cryptstalker Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=4,["requiredMinRep"]={529,9000}}
 AzerMindCatalog.questIndex[9063]={["id"]=9063,["name"]="Torwa Pathfinder",["level"]=52,["zoneID"]=-263,["cityIDs"]={1519,1638,1657},["requiredLevel"]=50,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9068]={["id"]=9068,["name"]="Earthshatter Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9069]={["id"]=9069,["name"]="Earthshatter Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9070]={["id"]=9070,["name"]="Earthshatter Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9071]={["id"]=9071,["name"]="Earthshatter Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9072]={["id"]=9072,["name"]="Earthshatter Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9073]={["id"]=9073,["name"]="Earthshatter Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9074]={["id"]=9074,["name"]="Earthshatter Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9075]={["id"]=9075,["name"]="Earthshatter Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64}
-AzerMindCatalog.questIndex[9077]={["id"]=9077,["name"]="Bonescythe Breastplate",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[9078]={["id"]=9078,["name"]="Bonescythe Legplates",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[9079]={["id"]=9079,["name"]="Bonescythe Helmet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[9080]={["id"]=9080,["name"]="Bonescythe Pauldrons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[9081]={["id"]=9081,["name"]="Bonescythe Sabatons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[9082]={["id"]=9082,["name"]="Bonescythe Gauntlets",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[9083]={["id"]=9083,["name"]="Bonescythe Waistguard",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[9084]={["id"]=9084,["name"]="Bonescythe Bracers",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8}
+AzerMindCatalog.questIndex[9068]={["id"]=9068,["name"]="Earthshatter Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9069]={["id"]=9069,["name"]="Earthshatter Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9070]={["id"]=9070,["name"]="Earthshatter Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9071]={["id"]=9071,["name"]="Earthshatter Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9072]={["id"]=9072,["name"]="Earthshatter Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9073]={["id"]=9073,["name"]="Earthshatter Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9074]={["id"]=9074,["name"]="Earthshatter Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9075]={["id"]=9075,["name"]="Earthshatter Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=64,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9077]={["id"]=9077,["name"]="Bonescythe Breastplate",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9078]={["id"]=9078,["name"]="Bonescythe Legplates",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9079]={["id"]=9079,["name"]="Bonescythe Helmet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9080]={["id"]=9080,["name"]="Bonescythe Pauldrons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9081]={["id"]=9081,["name"]="Bonescythe Sabatons",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9082]={["id"]=9082,["name"]="Bonescythe Gauntlets",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9083]={["id"]=9083,["name"]="Bonescythe Waistguard",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9084]={["id"]=9084,["name"]="Bonescythe Bracers",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=8,["requiredMinRep"]={529,9000}}
 AzerMindCatalog.questIndex[9085]={["id"]=9085,["name"]="Shadows of Doom",["level"]=60,["zoneID"]=-368,["cityIDs"]={},["requiredLevel"]=50}
-AzerMindCatalog.questIndex[9086]={["id"]=9086,["name"]="Dreamwalker Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9087]={["id"]=9087,["name"]="Dreamwalker Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9088]={["id"]=9088,["name"]="Dreamwalker Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9089]={["id"]=9089,["name"]="Dreamwalker Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9090]={["id"]=9090,["name"]="Dreamwalker Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9091]={["id"]=9091,["name"]="Dreamwalker Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9092]={["id"]=9092,["name"]="Dreamwalker Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
-AzerMindCatalog.questIndex[9093]={["id"]=9093,["name"]="Dreamwalker Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
+AzerMindCatalog.questIndex[9086]={["id"]=9086,["name"]="Dreamwalker Tunic",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9087]={["id"]=9087,["name"]="Dreamwalker Legguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9088]={["id"]=9088,["name"]="Dreamwalker Headpiece",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9089]={["id"]=9089,["name"]="Dreamwalker Spaulders",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9090]={["id"]=9090,["name"]="Dreamwalker Boots",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9091]={["id"]=9091,["name"]="Dreamwalker Handguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9092]={["id"]=9092,["name"]="Dreamwalker Girdle",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9093]={["id"]=9093,["name"]="Dreamwalker Wristguards",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024,["requiredMinRep"]={529,9000}}
 AzerMindCatalog.questIndex[9094]={["id"]=9094,["name"]="Argent Dawn Gloves",["level"]=60,["zoneID"]=-368,["cityIDs"]={1519,1537,1657},["requiredLevel"]=50,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[9095]={["id"]=9095,["name"]="Frostfire Robe",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9096]={["id"]=9096,["name"]="Frostfire Leggings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9097]={["id"]=9097,["name"]="Frostfire Circlet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9098]={["id"]=9098,["name"]="Frostfire Shoulderpads",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9099]={["id"]=9099,["name"]="Frostfire Sandals",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9100]={["id"]=9100,["name"]="Frostfire Gloves",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9101]={["id"]=9101,["name"]="Frostfire Belt",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9102]={["id"]=9102,["name"]="Frostfire Bindings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
-AzerMindCatalog.questIndex[9103]={["id"]=9103,["name"]="Plagueheart Robe",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9104]={["id"]=9104,["name"]="Plagueheart Leggings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9105]={["id"]=9105,["name"]="Plagueheart Circlet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9106]={["id"]=9106,["name"]="Plagueheart Shoulderpads",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9107]={["id"]=9107,["name"]="Plagueheart Sandals",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9108]={["id"]=9108,["name"]="Plagueheart Gloves",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9109]={["id"]=9109,["name"]="Plagueheart Belt",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9110]={["id"]=9110,["name"]="Plagueheart Bindings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9111]={["id"]=9111,["name"]="Robe of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9112]={["id"]=9112,["name"]="Leggings of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9113]={["id"]=9113,["name"]="Circlet of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9114]={["id"]=9114,["name"]="Shoulderpads of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9115]={["id"]=9115,["name"]="Sandals of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9116]={["id"]=9116,["name"]="Gloves of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9117]={["id"]=9117,["name"]="Belt of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9118]={["id"]=9118,["name"]="Bindings of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
+AzerMindCatalog.questIndex[9095]={["id"]=9095,["name"]="Frostfire Robe",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9096]={["id"]=9096,["name"]="Frostfire Leggings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9097]={["id"]=9097,["name"]="Frostfire Circlet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9098]={["id"]=9098,["name"]="Frostfire Shoulderpads",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9099]={["id"]=9099,["name"]="Frostfire Sandals",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9100]={["id"]=9100,["name"]="Frostfire Gloves",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9101]={["id"]=9101,["name"]="Frostfire Belt",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9102]={["id"]=9102,["name"]="Frostfire Bindings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9103]={["id"]=9103,["name"]="Plagueheart Robe",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9104]={["id"]=9104,["name"]="Plagueheart Leggings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9105]={["id"]=9105,["name"]="Plagueheart Circlet",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9106]={["id"]=9106,["name"]="Plagueheart Shoulderpads",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9107]={["id"]=9107,["name"]="Plagueheart Sandals",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9108]={["id"]=9108,["name"]="Plagueheart Gloves",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9109]={["id"]=9109,["name"]="Plagueheart Belt",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9110]={["id"]=9110,["name"]="Plagueheart Bindings",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9111]={["id"]=9111,["name"]="Robe of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9112]={["id"]=9112,["name"]="Leggings of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9113]={["id"]=9113,["name"]="Circlet of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9114]={["id"]=9114,["name"]="Shoulderpads of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9115]={["id"]=9115,["name"]="Sandals of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9116]={["id"]=9116,["name"]="Gloves of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9117]={["id"]=9117,["name"]="Belt of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9118]={["id"]=9118,["name"]="Bindings of Faith",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16,["requiredMinRep"]={529,9000}}
 AzerMindCatalog.questIndex[9120]={["id"]=9120,["name"]="The Fall of Kel'Thuzad",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9121]={["id"]=9121,["name"]="The Dread Citadel - Naxxramas",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9122]={["id"]=9122,["name"]="The Dread Citadel - Naxxramas",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9123]={["id"]=9123,["name"]="The Dread Citadel - Naxxramas",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9124]={["id"]=9124,["name"]="Cryptstalker Armor Doesn't Make Itself...",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9125]={["id"]=9125,["name"]="Crypt Fiend Parts",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9126]={["id"]=9126,["name"]="Bonescythe Digs",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9127]={["id"]=9127,["name"]="Bone Fragments",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9128]={["id"]=9128,["name"]="The Elemental Equation",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9129]={["id"]=9129,["name"]="Core of Elements",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9131]={["id"]=9131,["name"]="Binding the Dreadnaught",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9132]={["id"]=9132,["name"]="Dark Iron Scraps",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9136]={["id"]=9136,["name"]="Savage Flora",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9137]={["id"]=9137,["name"]="Savage Fronds",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9141]={["id"]=9141,["name"]="They Call Me \"The Rooster\"",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9142]={["id"]=9142,["name"]="Craftsman's Writ",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
+AzerMindCatalog.questIndex[9121]={["id"]=9121,["name"]="The Dread Citadel - Naxxramas",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={529,0},["requiredMaxRep"]={529,21000}}
+AzerMindCatalog.questIndex[9122]={["id"]=9122,["name"]="The Dread Citadel - Naxxramas",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={529,21000},["requiredMaxRep"]={529,42000}}
+AzerMindCatalog.questIndex[9123]={["id"]=9123,["name"]="The Dread Citadel - Naxxramas",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={529,42000}}
+AzerMindCatalog.questIndex[9124]={["id"]=9124,["name"]="Cryptstalker Armor Doesn't Make Itself...",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9125]={["id"]=9125,["name"]="Crypt Fiend Parts",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9126]={["id"]=9126,["name"]="Bonescythe Digs",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9127]={["id"]=9127,["name"]="Bone Fragments",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9128]={["id"]=9128,["name"]="The Elemental Equation",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9129]={["id"]=9129,["name"]="Core of Elements",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9131]={["id"]=9131,["name"]="Binding the Dreadnaught",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9132]={["id"]=9132,["name"]="Dark Iron Scraps",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9136]={["id"]=9136,["name"]="Savage Flora",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9137]={["id"]=9137,["name"]="Savage Fronds",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9141]={["id"]=9141,["name"]="They Call Me \"The Rooster\"",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
+AzerMindCatalog.questIndex[9142]={["id"]=9142,["name"]="Craftsman's Writ",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000}}
 AzerMindCatalog.questIndex[9153]={["id"]=9153,["name"]="Under the Shadow",["level"]=60,["zoneID"]=-368,["cityIDs"]={},["requiredLevel"]=50}
 AzerMindCatalog.questIndex[9154]={["id"]=9154,["name"]="Light's Hope Chapel",["level"]=60,["zoneID"]=-368,["cityIDs"]={1497,1519,1537,1637,1638,1657},["requiredLevel"]=50}
 AzerMindCatalog.questIndex[9165]={["id"]=9165,["name"]="Writ of Safe Passage",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
@@ -162,23 +162,23 @@ AzerMindCatalog.questIndex[9203]={["id"]=9203,["name"]="Craftsman's Writ - Flask
 AzerMindCatalog.questIndex[9204]={["id"]=9204,["name"]="Craftsman's Writ - Stonescale Eel",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
 AzerMindCatalog.questIndex[9205]={["id"]=9205,["name"]="Craftsman's Writ - Plated Armorfish",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
 AzerMindCatalog.questIndex[9206]={["id"]=9206,["name"]="Craftsman's Writ - Lightning Eel",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9208]={["id"]=9208,["name"]="The Savage Guard - Arcanum of Protection",["level"]=60,["zoneID"]=1977,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9209]={["id"]=9209,["name"]="The Savage Guard - Arcanum of Rapidity",["level"]=60,["zoneID"]=1977,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9210]={["id"]=9210,["name"]="The Savage Guard - Arcanum of Focus",["level"]=60,["zoneID"]=1977,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9211]={["id"]=9211,["name"]="The Ice Guard",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9213]={["id"]=9213,["name"]="The Shadow Guard",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9221]={["id"]=9221,["name"]="Superior Armaments of Battle - Friend of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9222]={["id"]=9222,["name"]="Epic Armaments of Battle - Friend of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9223]={["id"]=9223,["name"]="Superior Armaments of Battle - Honored Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9224]={["id"]=9224,["name"]="Epic Armaments of Battle - Honored Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9225]={["id"]=9225,["name"]="Epic Armaments of Battle - Revered Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9226]={["id"]=9226,["name"]="Superior Armaments of Battle - Revered Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9227]={["id"]=9227,["name"]="Superior Armaments of Battle - Exalted Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[9228]={["id"]=9228,["name"]="Epic Armaments of Battle - Exalted Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
+AzerMindCatalog.questIndex[9208]={["id"]=9208,["name"]="The Savage Guard - Arcanum of Protection",["level"]=60,["zoneID"]=1977,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={270,9000}}
+AzerMindCatalog.questIndex[9209]={["id"]=9209,["name"]="The Savage Guard - Arcanum of Rapidity",["level"]=60,["zoneID"]=1977,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={270,9000}}
+AzerMindCatalog.questIndex[9210]={["id"]=9210,["name"]="The Savage Guard - Arcanum of Focus",["level"]=60,["zoneID"]=1977,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={270,9000}}
+AzerMindCatalog.questIndex[9211]={["id"]=9211,["name"]="The Ice Guard",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9213]={["id"]=9213,["name"]="The Shadow Guard",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={529,9000}}
+AzerMindCatalog.questIndex[9221]={["id"]=9221,["name"]="Superior Armaments of Battle - Friend of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000},["requiredMaxRep"]={529,8999}}
+AzerMindCatalog.questIndex[9222]={["id"]=9222,["name"]="Epic Armaments of Battle - Friend of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,3000},["requiredMaxRep"]={529,8999}}
+AzerMindCatalog.questIndex[9223]={["id"]=9223,["name"]="Superior Armaments of Battle - Honored Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,9000},["requiredMaxRep"]={529,20999}}
+AzerMindCatalog.questIndex[9224]={["id"]=9224,["name"]="Epic Armaments of Battle - Honored Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,9000},["requiredMaxRep"]={529,20999}}
+AzerMindCatalog.questIndex[9225]={["id"]=9225,["name"]="Epic Armaments of Battle - Revered Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,21000},["requiredMaxRep"]={529,41999}}
+AzerMindCatalog.questIndex[9226]={["id"]=9226,["name"]="Superior Armaments of Battle - Revered Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,21000},["requiredMaxRep"]={529,41999}}
+AzerMindCatalog.questIndex[9227]={["id"]=9227,["name"]="Superior Armaments of Battle - Exalted Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,42000}}
+AzerMindCatalog.questIndex[9228]={["id"]=9228,["name"]="Epic Armaments of Battle - Exalted Amongst the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,42000}}
 AzerMindCatalog.questIndex[9229]={["id"]=9229,["name"]="The Fate of Ramaladni",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60}
 AzerMindCatalog.questIndex[9230]={["id"]=9230,["name"]="Ramaladni's Icy Grasp",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60}
 AzerMindCatalog.questIndex[9232]={["id"]=9232,["name"]="The Only Song I Know...",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[9233]={["id"]=9233,["name"]="Omarion's Handbook",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60}
+AzerMindCatalog.questIndex[9233]={["id"]=9233,["name"]="Omarion's Handbook",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={529,21000}}
 AzerMindCatalog.questIndex[9234]={["id"]=9234,["name"]="Icebane Gauntlets",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=3}
 AzerMindCatalog.questIndex[9235]={["id"]=9235,["name"]="Icebane Bracers",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=3}
 AzerMindCatalog.questIndex[9236]={["id"]=9236,["name"]="Icebane Breastplate",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=3}
@@ -193,24 +193,24 @@ AzerMindCatalog.questIndex[9244]={["id"]=9244,["name"]="Icy Scale Bracers",["lev
 AzerMindCatalog.questIndex[9245]={["id"]=9245,["name"]="Icy Scale Gauntlets",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=68}
 AzerMindCatalog.questIndex[9246]={["id"]=9246,["name"]="Icy Scale Breastplate",["level"]=60,["zoneID"]=3456,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=68}
 AzerMindCatalog.questIndex[9247]={["id"]=9247,["name"]="The Keeper's Call",["level"]=60,["zoneID"]=-368,["cityIDs"]={},["requiredLevel"]=1}
-AzerMindCatalog.questIndex[9248]={["id"]=9248,["name"]="A Humble Offering",["level"]=60,["zoneID"]=1377,["cityIDs"]={},["requiredLevel"]=58}
+AzerMindCatalog.questIndex[9248]={["id"]=9248,["name"]="A Humble Offering",["level"]=60,["zoneID"]=1377,["cityIDs"]={},["requiredLevel"]=58,["requiredMinRep"]={609,0}}
 AzerMindCatalog.questIndex[9250]={["id"]=9250,["name"]="Frame of Atiesh",["level"]=60,["zoneID"]=-344,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1424}
 AzerMindCatalog.questIndex[9251]={["id"]=9251,["name"]="Atiesh, the Befouled Greatstaff",["level"]=60,["zoneID"]=-344,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1424}
 AzerMindCatalog.questIndex[9257]={["id"]=9257,["name"]="Atiesh, Greatstaff of the Guardian",["level"]=60,["zoneID"]=-344,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=16}
-AzerMindCatalog.questIndex[9259]={["id"]=9259,["name"]="Traitor to the Bloodsail",["level"]=60,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=30}
+AzerMindCatalog.questIndex[9259]={["id"]=9259,["name"]="Traitor to the Bloodsail",["level"]=60,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=30,["requiredMaxRep"]={21,0}}
 AzerMindCatalog.questIndex[9260]={["id"]=9260,["name"]="Investigate the Scourge of Stormwind",["level"]=6,["zoneID"]=-368,["cityIDs"]={1519},["requiredLevel"]=1,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[9261]={["id"]=9261,["name"]="Investigate the Scourge of Ironforge",["level"]=10,["zoneID"]=-368,["cityIDs"]={1537},["requiredLevel"]=1,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[9262]={["id"]=9262,["name"]="Investigate the Scourge of Darnassus",["level"]=10,["zoneID"]=-368,["cityIDs"]={1657},["requiredLevel"]=1,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[9263]={["id"]=9263,["name"]="Investigate the Scourge of Orgrimmar",["level"]=10,["zoneID"]=-368,["cityIDs"]={1637},["requiredLevel"]=1,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[9264]={["id"]=9264,["name"]="Investigate the Scourge of Thunder Bluff",["level"]=10,["zoneID"]=-368,["cityIDs"]={1638},["requiredLevel"]=1,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[9265]={["id"]=9265,["name"]="Investigate the Scourge of the Undercity",["level"]=8,["zoneID"]=-368,["cityIDs"]={1497},["requiredLevel"]=1,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[9266]={["id"]=9266,["name"]="Making Amends",["level"]=60,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=40}
-AzerMindCatalog.questIndex[9267]={["id"]=9267,["name"]="Mending Old Wounds",["level"]=60,["zoneID"]=17,["cityIDs"]={},["requiredLevel"]=15}
-AzerMindCatalog.questIndex[9268]={["id"]=9268,["name"]="War at Sea",["level"]=60,["zoneID"]=440,["cityIDs"]={},["requiredLevel"]=40}
+AzerMindCatalog.questIndex[9266]={["id"]=9266,["name"]="Making Amends",["level"]=60,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=40,["requiredMaxRep"]={577,0}}
+AzerMindCatalog.questIndex[9267]={["id"]=9267,["name"]="Mending Old Wounds",["level"]=60,["zoneID"]=17,["cityIDs"]={},["requiredLevel"]=15,["requiredMaxRep"]={470,0}}
+AzerMindCatalog.questIndex[9268]={["id"]=9268,["name"]="War at Sea",["level"]=60,["zoneID"]=440,["cityIDs"]={},["requiredLevel"]=40,["requiredMaxRep"]={369,0}}
 AzerMindCatalog.questIndex[9269]={["id"]=9269,["name"]="Atiesh, Greatstaff of the Guardian",["level"]=60,["zoneID"]=-344,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=1024}
 AzerMindCatalog.questIndex[9270]={["id"]=9270,["name"]="Atiesh, Greatstaff of the Guardian",["level"]=60,["zoneID"]=-344,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=128}
 AzerMindCatalog.questIndex[9271]={["id"]=9271,["name"]="Atiesh, Greatstaff of the Guardian",["level"]=60,["zoneID"]=-344,["cityIDs"]={},["requiredLevel"]=60,["requiredClasses"]=256}
-AzerMindCatalog.questIndex[9272]={["id"]=9272,["name"]="Dressing the Part",["level"]=55,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=49}
+AzerMindCatalog.questIndex[9272]={["id"]=9272,["name"]="Dressing the Part",["level"]=55,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=49,["requiredMinRep"]={87,0}}
 AzerMindCatalog.questIndex[9292]={["id"]=9292,["name"]="Cracked Necrotic Crystal",["level"]=60,["zoneID"]=-368,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[9295]={["id"]=9295,["name"]="Letter from the Front",["level"]=60,["zoneID"]=-368,["cityIDs"]={},["requiredLevel"]=45}
 AzerMindCatalog.questIndex[9299]={["id"]=9299,["name"]="Note from the Front",["level"]=60,["zoneID"]=-368,["cityIDs"]={},["requiredLevel"]=45}
@@ -857,9 +857,9 @@ AzerMindCatalog.questIndex[95803]={["id"]=95803,["name"]="A Token of Good Faith"
 AzerMindCatalog.questIndex[95805]={["id"]=95805,["name"]="Grace of An'she and Mu'sha",["level"]=4,["zoneID"]=215,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[95809]={["id"]=95809,["name"]="Heartwoven",["level"]=31,["zoneID"]=16732,["cityIDs"]={},["requiredLevel"]=24,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[95810]={["id"]=95810,["name"]="Lost Relic Carry",["level"]=31,["zoneID"]=16732,["cityIDs"]={},["requiredLevel"]=24,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[95816]={["id"]=95816,["name"]="Sign Me Up!",["level"]=60,["zoneID"]=44,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[95816]={["id"]=95816,["name"]="Sign Me Up!",["level"]=60,["zoneID"]=44,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=4294967373,["requiredMinRep"]={2586,9000}}
 AzerMindCatalog.questIndex[95817]={["id"]=95817,["name"]="Rotgath Stonebeard",["level"]=60,["zoneID"]=1537,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[95819]={["id"]=95819,["name"]="Sign Me Up!",["level"]=60,["zoneID"]=17,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=8589934770}
+AzerMindCatalog.questIndex[95819]={["id"]=95819,["name"]="Sign Me Up!",["level"]=60,["zoneID"]=17,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=8589934770,["requiredMinRep"]={2587,9000}}
 AzerMindCatalog.questIndex[95883]={["id"]=95883,["name"]="The Tortured Soul",["level"]=23,["zoneID"]=130,["cityIDs"]={},["requiredLevel"]=20,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[95884]={["id"]=95884,["name"]="The Offering Stone",["level"]=23,["zoneID"]=130,["cityIDs"]={},["requiredLevel"]=20,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[95885]={["id"]=95885,["name"]="The Offering of Blood",["level"]=23,["zoneID"]=130,["cityIDs"]={},["requiredLevel"]=20,["requiredRaces"]=8589934770}

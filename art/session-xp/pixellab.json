@@ -1,0 +1,13 @@
+{
+  "provider": "PixelLab",
+  "tool": "create_image_pixflux",
+  "size": [32, 32],
+  "transparent": true,
+  "date": "2026-11-17",
+  "assets": {
+    "session-xp": {"job_id": "9f9cc7ef-cd8a-4ea0-9133-f7191c63bd51", "asset_id": "01846ab6-e90a-54c1-b8cb-49ee89346a15"},
+    "session-info": {"job_id": "6ecf1c5a-d8e6-4cb3-a7ae-785e31df0095", "asset_id": "05c6fe2a-4a0f-546a-ac1c-29beda807951"},
+    "session-reset": {"job_id": "30254102-4817-43ca-b25a-82b62d8accc2", "asset_id": "814cf6b2-e6ce-5540-8f52-c7a270e02c7f"}
+  },
+  "runtime": "PNG originals converted losslessly to uncompressed 32-bit RGBA TGA in addon/AzerMind/Art/Grimoire"
+}

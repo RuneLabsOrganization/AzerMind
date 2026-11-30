@@ -279,6 +279,8 @@ C_Map = {
 }
 function UnitXP(unit) return 1234 end
 function UnitXPMax(unit) return 5000 end
+function UnitGUID(unit) return unit == "player" and "Player-Testchar" or nil end
+function BreakUpLargeNumbers(value) return tostring(value) end
 function GetNumTalentTabs() return 3 end
 function GetTalentTabInfo(i)
 	local tabs = { { "Beast Mastery", 10 }, { "Marksmanship", 5 }, { "Survival", 0 } }

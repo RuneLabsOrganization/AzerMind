@@ -13,9 +13,14 @@
   <title>AzerMind — Seu companheiro de IA em Azeroth</title>
   <link rel="icon" type="image/webp" href="assets/emblem.webp">
   <link rel="preload" href="assets/hero-arcane-library.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="styles.css">
-  <script src="i18n.js" defer></script>
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261130-1">
+  <link rel="stylesheet" href="grimoire.css?v=20261130-1">
+  <script src="launch-i18n.js?v=20261130-1" defer></script>
+  <script src="i18n.js?v=20261130-1" defer></script>
+  <script src="downloads.js?v=20261130-1" defer></script>
+  <script src="distribution.js?v=20261130-1" defer></script>
+  <script src="script.js?v=20261130-1" defer></script>
+  <script src="atmosphere.js?v=20261130-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -40,29 +45,31 @@
           <button type="button" data-lang="pt" aria-label="Mudar idioma para português" aria-pressed="true">PT</button>
           <button type="button" data-lang="es" aria-label="Mudar idioma para espanhol" aria-pressed="false">ES</button>
         </div>
-        <a class="btn btn-nav" href="#download"><span class="icon-inline">↓</span> Baixar AzerMind</a>
+        <a class="btn btn-nav" href="#download"><span class="icon-inline">↓</span> Começar a usar</a>
       </nav>
     </header>
 
     <main id="conteudo">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-atmosphere" aria-hidden="true"></div>
+        <div class="arcane-air" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i><i style="--n:10"></i><i style="--n:11"></i><i style="--n:12"></i><i style="--n:13"></i><i style="--n:14"></i><i style="--n:15"></i></div>
         <div class="shell hero-grid">
           <div class="hero-copy">
             <div class="eyebrow"><span class="eyebrow-diamond">✦</span> THE AI COMPANION FOR AZEROTH <span class="eyebrow-diamond">✦</span></div>
             <h1 id="hero-title">Azer<span>Mind</span></h1>
             <div class="ornament"><span></span><b>◆</b><span></span></div>
-            <h2>Sua próxima aventura começa com conhecimento.</h2>
+            <h2>Sua aventura. Seu mundo. Sua IA.</h2>
             <p>Seu assistente de inteligência artificial <strong>dentro do World of Warcraft</strong>. Entenda suas missões, explore itens, planeje rotas e converse com a IA usando o contexto real do seu personagem.</p>
             <div class="hero-actions">
-              <a class="btn btn-primary btn-hero" href="#download"><span class="btn-icon">↓</span><span>Baixar AzerMind<small id="hero-version">Código-fonte disponível</small></span></a>
-              <a class="btn btn-outline" href="#demonstracao"><span class="play-icon">▶</span> Ver em ação</a>
+              <a class="btn btn-primary btn-hero" href="#download"><span class="btn-icon">↓</span><span>Começar a usar<small id="hero-version">Client para Windows, macOS e Linux</small></span></a>
+              <a class="btn btn-outline" href="#demonstracao"><span class="play-icon">▶</span> <span id="demo-cta-label">Conhecer a interface</span></a>
             </div>
             <div class="trust-strip" aria-label="Informações do projeto">
               <span><b>◈</b> Gratuito e open source</span>
               <span><b>✦</b> WoW Forever</span>
               <span><b>⌁</b> Use sua própria IA</span>
             </div>
+            <button class="motion-toggle" id="motion-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◈</span> <span>Reduzir animações</span></button>
           </div>
           <div class="hero-showcase">
             <div class="showcase-topline"><span class="gem-sm">✧</span> <span>Direto da sua aventura</span> <span class="showcase-status"><i></i> In-game</span></div>
@@ -73,19 +80,19 @@
             <div class="showcase-note"><span>✧</span> Interface real do addon <span>✧</span> Sem sair do jogo</div>
           </div>
         </div>
-        <div class="hero-bottom-line" aria-hidden="true"></div>
+        <div class="hero-bottom-line" aria-hidden="true"><span class="arcane-crystal"></span></div>
       </section>
 
       <section class="features section-leather" id="recursos" aria-labelledby="features-title">
         <div class="shell">
-          <div class="section-heading"><span class="kicker">SEIS FORMAS DE EXPLORAR MAIS</span><h2 id="features-title">Seu conhecimento, a um clique</h2><div class="ornament ornament-centered"><span></span><b>◆</b><span></span></div><p>Um companheiro que entende o jogo, respeita seu ritmo e coloca as informações certas ao seu alcance.</p></div>
+          <div class="section-heading"><span class="kicker">SEIS FORMAS DE EXPLORAR MAIS</span><h2 id="features-title">Um grimório de possibilidades</h2><div class="ornament ornament-centered"><span></span><b>◆</b><span></span></div><p>Um companheiro que entende o jogo, respeita seu ritmo e coloca as informações certas ao seu alcance.</p></div>
           <div class="feature-grid">
-            <article class="feature-card"><div class="feature-icon"><span>✦</span></div><h3>Chat com IA</h3><p>Faça perguntas em linguagem natural e receba respostas dentro da interface do WoW, sem alternar de janela.</p></article>
-            <article class="feature-card"><div class="feature-icon"><span>▤</span></div><h3>Missões e rotas</h3><p>Consulte seu diário, explore o catálogo por cidade e zona e marque pontos ou rotas no mapa.</p></article>
-            <article class="feature-card"><div class="feature-icon"><span>◈</span></div><h3>Itens e equipamentos</h3><p>Pesquise itens, requisitos, fontes e detalhes. Compartilhe sua bag, itens equipados e referências com a IA.</p></article>
-            <article class="feature-card"><div class="feature-icon"><span>♜</span></div><h3>Masmorras e raids</h3><p>Encontre informações sobre instâncias, chefes, loot, entradas e níveis recomendados.</p></article>
-            <article class="feature-card"><div class="feature-icon"><span>✥</span></div><h3>Contexto do personagem</h3><p>Compartilhe nível, talentos, spells, localização, profissões e progresso — com controle do que é enviado.</p></article>
-            <article class="feature-card"><div class="feature-icon"><span>⚙</span></div><h3>Do seu jeito</h3><p>Escolha agente, modelo, nível de raciocínio, atalhos, sons, guias de referência e preferências por conversa.</p></article>
+            <article class="feature-card"><div class="feature-icon"><img src="assets/icon-chat.webp" alt="" width="128" height="128" loading="lazy"></div><h3>Chat com IA</h3><p>Faça perguntas em linguagem natural e receba respostas dentro da interface do WoW, sem alternar de janela.</p></article>
+            <article class="feature-card"><div class="feature-icon"><img src="assets/icon-routes.webp" alt="" width="128" height="128" loading="lazy"></div><h3>Missões e rotas</h3><p>Consulte seu diário, explore o catálogo por cidade e zona e marque pontos ou rotas no mapa.</p></article>
+            <article class="feature-card"><div class="feature-icon"><img src="assets/icon-gear.webp" alt="" width="128" height="128" loading="lazy"></div><h3>Itens e equipamentos</h3><p>Pesquise itens, requisitos, fontes e detalhes. Compartilhe sua bag, itens equipados e referências com a IA.</p></article>
+            <article class="feature-card"><div class="feature-icon"><img src="assets/icon-portal.webp" alt="" width="128" height="128" loading="lazy"></div><h3>Masmorras e raids</h3><p>Encontre informações sobre instâncias, chefes, loot, entradas e níveis recomendados.</p></article>
+            <article class="feature-card"><div class="feature-icon"><img src="assets/icon-character.webp" alt="" width="128" height="128" loading="lazy"></div><h3>Contexto do personagem</h3><p>Compartilhe nível, talentos, spells, localização, profissões e progresso — com controle do que é enviado.</p></article>
+            <article class="feature-card"><div class="feature-icon"><img src="assets/icon-settings.webp" alt="" width="128" height="128" loading="lazy"></div><h3>Do seu jeito</h3><p>Escolha agente, modelo, nível de raciocínio, atalhos, sons, guias de referência e preferências por conversa.</p></article>
           </div>
           <div class="features-after"><span class="mini-diamond">✦</span> Pensado para quem vive Azeroth — do primeiro level ao conteúdo mais desafiador <span class="mini-diamond">✦</span></div>
         </div>
@@ -96,9 +103,11 @@
           <div class="demo-media">
             <div class="media-corner media-tl"></div><div class="media-corner media-tr"></div><div class="media-corner media-bl"></div><div class="media-corner media-br"></div>
             <img src="assets/addon-screenshot.webp" alt="AzerMind conectado ao Codex, respondendo dentro do chat de World of Warcraft" loading="lazy" width="1074" height="735">
-            <div class="media-label"><span class="status-dot"></span> Captura da interface real</div>
+            <video id="real-demo" hidden controls playsinline preload="none" poster="assets/addon-screenshot.webp"></video>
+            <div class="media-label"><span class="status-dot"></span> <span id="demo-media-kind">Captura da interface real</span></div>
           </div>
           <div class="demo-copy">
+            <p class="demo-status" id="demo-status">Captura real da interface. A gravação do fluxo completo será adicionada após a validação do Client.</p>
             <span class="kicker">O JOGO CONTINUA. SUA IA ACOMPANHA.</span>
             <h2 id="demo-title">Uma IA que entende <em>seu mundo.</em></h2>
             <p>O AzerMind conecta as informações que você escolher compartilhar do seu personagem a agentes de IA executados na sua máquina.</p>
@@ -108,6 +117,7 @@
               <li><span>✓</span> Links, referências, macros e marcações no mapa</li>
               <li><span>✓</span> Suporte a conversas e configurações independentes</li>
             </ul>
+            <details class="data-flow"><summary>O que é enviado à IA?</summary><p class="data-flow-path">Jogo → Client local → agente escolhido → provedor, se o agente usar um serviço online.</p><p>As categorias de contexto que você habilita e as mensagens e anexos que envia seguem esse caminho. Você pode desligar o contexto automático; anexos enviados manualmente ainda fazem parte da conversa.</p><p>O tratamento e a retenção pelo serviço de IA dependem do provedor e da sua configuração. Consulte as regras dele antes de compartilhar informações.</p></details>
             <a class="text-link" href="https://github.com/mateusmaaia/AzerMind-wow#features" target="_blank" rel="noopener noreferrer">Conhecer todas as funcionalidades <span aria-hidden="true">↗</span></a>
           </div>
         </div>
@@ -116,49 +126,53 @@
       <section class="how-section" id="como-instalar" aria-labelledby="how-title">
         <div class="shell">
           <div class="section-heading"><span class="kicker">COMO COMEÇAR</span><h2 id="how-title">Da instalação à primeira conversa</h2><div class="ornament ornament-centered"><span></span><b>◆</b><span></span></div></div>
+          <aside class="onboarding-panel" aria-labelledby="prepare-ai-title"><h3 id="prepare-ai-title">Antes de instalar: prepare sua IA</h3><p>AzerMind é código aberto. O agente é instalado à parte; o acesso a modelos e o uso podem exigir plano ou créditos do provedor.</p><div class="agent-paths"><details><summary>Já tenho um agente</summary><p>Abra o agente fora do jogo, confirme que ele responde e conclua o login. Depois escolha esse agente nas configurações do AzerMind.</p></details><details><summary>Ainda não tenho um agente</summary><p>Escolha um provedor que funcione no seu sistema e ofereça os modelos de que você precisa. Confira os custos na página dele e instale o programa de terminal (CLI) pelo guia oficial. Você precisa de apenas um.</p></details></div><a class="text-link" href="guides.html#agents">Ver agentes e preparação</a></aside>
           <div class="steps">
-            <article class="step"><div class="step-number">01</div><h3>Prepare seu aventureiro</h3><p>Tenha o WoW Forever, Node.js 22.2+ e ao menos um agente de IA instalado e autenticado no computador.</p></article>
+            <article class="step"><div class="step-number">01</div><h3>Instale o addon</h3><p>Instale o AzerMind pelo CurseForge e mantenha o addon atualizado por lá.</p><a class="text-link" href="#download">Ver instalação do addon</a></article>
             <div class="step-connector" aria-hidden="true">❯</div>
-            <article class="step"><div class="step-number">02</div><h3>Instale o AzerMind</h3><p>Baixe o projeto e execute o instalador de configuração para copiar os módulos do addon para o jogo.</p></article>
+            <article class="step"><div class="step-number">02</div><h3>Execute o AzerMind Client</h3><p>Baixe o Client para seu sistema, abra o aplicativo e conecte um agente de IA instalado e autenticado.</p><a class="text-link" href="#download">Escolher meu Client</a></article>
             <div class="step-connector" aria-hidden="true">❯</div>
-            <article class="step"><div class="step-number">03</div><h3>Converse dentro do WoW</h3><p>Inicie o bridge, entre no jogo e digite <code>/azermind</code> para abrir seu assistente.</p></article>
+            <article class="step"><div class="step-number">03</div><h3>Entre no jogo</h3><p>Mantenha o Client aberto e digite /azermind no WoW Forever para conversar.</p></article>
           </div>
-          <div class="command-area"><div class="command-label"><span>Instalação rápida — Windows / PowerShell</span><button id="copy-commands" aria-label="Copiar comandos de instalação">⧉ Copiar comandos</button></div><pre id="install-commands"><code>git clone https://github.com/mateusmaaia/AzerMind-wow.git
-cd AzerMind-wow
-npm install
-node setup.js
-npm start</code></pre></div>
-          <p class="step-footnote">O instalador detecta o cliente automaticamente na maioria dos casos. O jogo deve estar em modo janela ou sem bordas para a captura de tela. <a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/INSTALL-WINDOWS.md" target="_blank" rel="noopener noreferrer">Ler guia completo de instalação ↗</a></p>
+          <p class="step-footnote">Addon e Client trabalham juntos. Os catálogos locais continuam disponíveis sem o Client.</p>
         </div>
       </section>
 
       <section class="download-section" id="download" aria-labelledby="download-title">
         <div class="shell">
-          <div class="section-heading"><span class="kicker">JUNTE-SE À AVENTURA</span><h2 id="download-title">Download AzerMind</h2><div class="ornament ornament-centered"><span></span><b>◆</b><span></span></div><p>Escolha a distribuição disponível. As versões publicadas são carregadas diretamente do GitHub.</p></div>
+          <div class="section-heading"><span class="kicker">JUNTE-SE À AVENTURA</span><h2 id="download-title">Download AzerMind</h2><div class="ornament ornament-centered"><span></span><b>◆</b><span></span></div><p>Instale o addon pelo CurseForge e baixe o Client para o seu computador.</p></div>
           <div class="download-grid">
             <div class="download-panel">
-              <div class="panel-heading"><span class="panel-icon">↓</span><div><h3>Obtenha o AzerMind</h3><p id="release-subtitle">Última versão do projeto · v0.5.0</p></div><span class="tag tag-source" id="release-tag">Código-fonte</span></div>
+              <div class="panel-heading"><span class="panel-icon">↓</span><div><h3>Obtenha o AzerMind</h3><p id="release-subtitle">Consultando versões…</p></div><span class="tag tag-source" id="release-tag">Client</span></div>
               <div class="release-switcher" role="group" aria-label="Canal de versões"><button class="channel active" data-channel="stable" aria-pressed="true">Estável</button><button class="channel" data-channel="prerelease" aria-pressed="false">Beta</button></div>
-              <div class="release-notice" id="release-notice" aria-live="polite">Ainda não há pacotes de release publicados. O código-fonte está disponível no GitHub.</div>
-              <div class="package-list">
-                <a class="package" id="client-download" href="https://github.com/mateusmaaia/AzerMind-wow/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer"><span class="package-os">⊞</span><span class="package-text"><strong id="client-label">AzerMind — código-fonte</strong><small id="client-subtitle">Projeto completo · ZIP · Requer Node.js</small></span><span class="package-arrow">↓</span></a>
-                <a class="package" id="addon-download" href="https://github.com/mateusmaaia/AzerMind-wow/tree/main/addon" target="_blank" rel="noopener noreferrer"><span class="package-os package-wow">W</span><span class="package-text"><strong id="addon-label">Addon — WoW Forever</strong><small id="addon-subtitle">Módulos incluídos no repositório</small></span><span class="package-arrow">↗</span></a>
+              <div class="download-step-label">1 · Addon no jogo</div>
+              <a class="package" id="addon-download" aria-disabled="true" target="_blank" rel="noopener noreferrer"><span class="package-os package-wow" aria-hidden="true">W</span><span class="package-text"><strong id="addon-label">Instalar pelo CurseForge</strong><small id="addon-subtitle">Link do CurseForge em preparação</small></span><span class="package-arrow" aria-hidden="true">↗</span></a>
+              <div class="download-step-label">2 · Client no computador</div>
+              <div class="platform-controls">
+                <label for="download-platform"><span>Sistema operacional</span><select id="download-platform"><option value="">Escolha seu sistema</option><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select></label>
+                <label for="download-architecture"><span>Processador</span><select id="download-architecture"><option value="">Escolha o processador</option><option value="x64">Intel / AMD (x64)</option><option value="arm64" id="arm64-option">ARM64</option></select></label>
               </div>
-              <div class="panel-footer"><a href="https://github.com/mateusmaaia/AzerMind-wow/releases" target="_blank" rel="noopener noreferrer">Todas as releases ↗</a><a href="https://github.com/mateusmaaia/AzerMind-wow" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+              <details class="processor-help"><summary>Como descubro meu processador?</summary><p>No Windows: Configurações → Sistema → Sobre → Tipo de sistema. No Mac: menu Apple → Sobre Este Mac. No Linux: consulte as informações do sistema; x86_64 corresponde a x64 e aarch64 a ARM64.</p></details>
+              <p class="platform-hint" id="platform-hint">Você pode escolher outro sistema a qualquer momento.</p>
+              <div class="release-notice" id="release-notice" aria-live="polite">Consultando versões…</div>
+              <button type="button" class="refresh-releases" id="refresh-releases">Atualizar versões</button>
+              <a class="package" id="client-download" aria-disabled="true" target="_blank" rel="noopener noreferrer"><span class="package-os" aria-hidden="true">↓</span><span class="package-text"><strong id="client-label">Baixar AzerMind Client</strong><small id="client-subtitle">Selecione o sistema e o processador</small></span><span class="package-arrow" aria-hidden="true">↓</span></a>
+              <div class="panel-footer"><a href="https://github.com/mateusmaaia/AzerMind-wow/releases" target="_blank" rel="noopener noreferrer">Todas as releases ↗</a><a href="https://github.com/mateusmaaia/AzerMind-wow" target="_blank" rel="noopener noreferrer">Ver código-fonte ↗</a></div>
             </div>
             <div class="download-aside parchment-panel">
               <div class="side-heading"><span class="rune-circle">✧</span><h3>Antes de começar</h3></div>
               <ul class="requirements">
                 <li><span>✓</span> World of Warcraft: Forever (interface 16001)</li>
                 <li><span>✓</span> Windows 10/11, Linux/Wine ou macOS compatível</li>
-                <li><span>✓</span> Node.js 22.2+ e um agente CLI autenticado</li>
+                <li><span>✓</span> Um agente de IA instalado e autenticado</li>
                 <li><span>✓</span> Cliente em janela ou sem bordas</li>
-                <li><span>✓</span> Bridge local ativo para conversar com a IA</li>
+                <li><span>✓</span> AzerMind Client aberto para conversar com a IA</li>
               </ul>
               <div class="parchment-divider"></div>
-              <a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/INSTALL-WINDOWS.md" target="_blank" rel="noopener noreferrer">📖 Guia para Windows <span>↗</span></a>
-              <a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/INSTALL-LINUX.md" target="_blank" rel="noopener noreferrer">📖 Guia para Linux/Wine <span>↗</span></a>
-              <a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/AGENTS.md" target="_blank" rel="noopener noreferrer">⚙ Configurando agentes de IA <span>↗</span></a>
+              <a href="guides.html#windows">📖 Guia para Windows <span>↗</span></a>
+              <a href="guides.html#macos">📖 Guia para macOS <span>↗</span></a>
+              <a href="guides.html#linux">📖 Guia para Linux/Wine <span>↗</span></a>
+              <a href="guides.html#agents">⚙ Configurando agentes de IA <span>↗</span></a>
             </div>
           </div>
           <p class="download-caveat">O AzerMind é independente dos provedores de IA. Cada agente requer instalação, autenticação e acesso próprios. Não é necessário usar ou compartilhar credenciais com este site.</p>
@@ -187,7 +201,7 @@ npm start</code></pre></div>
             <div class="agent"><span class="agent-mark agy">✦</span><strong>Antigravity</strong><small>Google</small></div>
             <div class="agent"><span class="agent-mark hermes">☿</span><strong>Hermes</strong><small>Hermes Agent</small></div>
           </div>
-          <p class="agents-note">Modelos, recursos e limites disponíveis dependem do CLI e da sua conta. <a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/AGENTS.md" target="_blank" rel="noopener noreferrer">Ver agentes compatíveis ↗</a></p>
+          <p class="agents-note">Modelos, recursos e limites disponíveis dependem do CLI e da sua conta. <a href="guides.html#agents">Ver agentes compatíveis ↗</a></p>
         </div>
       </section>
 
@@ -197,16 +211,16 @@ npm start</code></pre></div>
           <div class="faq-items">
             <details><summary>O AzerMind é gratuito?<span>+</span></summary><p>Sim. O projeto é open source sob licença MIT. O acesso a agentes, modelos ou serviços de IA pode exigir uma conta ou assinatura própria.</p></details>
             <details><summary>Funciona no WoW Retail ou em outras versões?<span>+</span></summary><p>O suporte documentado é para World of Warcraft: Forever (interface 16001). A compatibilidade com Retail ou outros clientes Classic não está estabelecida.</p></details>
-            <details><summary>Preciso manter algum programa aberto?<span>+</span></summary><p>Sim. O bridge local precisa estar em execução para conversar com a IA. Os catálogos de itens e missões funcionam localmente sem o bridge.</p></details>
+            <details><summary>Preciso manter algum programa aberto?<span>+</span></summary><p>Sim. Mantenha o AzerMind Client aberto para conversar com a IA. Os catálogos de itens e missões funcionam sem o Client.</p></details>
             <details><summary>O addon envia dados do personagem automaticamente?<span>+</span></summary><p>Você controla as categorias de contexto compartilhadas nas configurações e pode desativar o envio automático. Mensagens e anexos enviados manualmente ainda fazem parte da conversa.</p></details>
-            <details><summary>Como recebo atualizações?<span>+</span></summary><p>As versões publicadas aparecerão na seção de downloads. Para instalação pelo repositório, consulte o guia de atualização: atualize o código, execute novamente o setup e reinicie o bridge.</p></details>
+            <details><summary>Como recebo atualizações?<span>+</span></summary><p>Atualize o addon pelo CurseForge. Para atualizar o Client, baixe a versão do seu sistema nesta página.</p></details>
           </div>
         </div>
       </section>
 
-      <section class="final-cta" aria-labelledby="final-title"><div class="final-art" aria-hidden="true"></div><div class="shell final-content"><span class="kicker">O PRÓXIMO CAPÍTULO ESPERA POR VOCÊ</span><h2 id="final-title">Azeroth tem muitas histórias.<br><em>Descubra a sua com AzerMind.</em></h2><p>Mais conhecimento, menos abas abertas. Sua jornada, seu personagem, sua IA.</p><a class="btn btn-primary" href="#download">↓ <span>Baixar AzerMind</span></a></div></section>
+      <section class="final-cta" aria-labelledby="final-title"><div class="final-art" aria-hidden="true"></div><div class="shell final-content"><span class="kicker">O PRÓXIMO CAPÍTULO ESPERA POR VOCÊ</span><h2 id="final-title">Azeroth tem muitas histórias.<br><em>Descubra a sua com AzerMind.</em></h2><p>Mais conhecimento, menos abas abertas. Sua jornada, seu personagem, sua IA.</p><a class="btn btn-primary" href="#download">↓ <span>Começar a usar</span></a></div></section>
     </main>
-    <footer class="site-footer"><div class="shell footer-main"><div class="footer-brand"><a class="brand" href="#inicio"><span class="brand-emblem"><img src="assets/emblem.webp" alt="" width="44" height="44"></span><span>AzerMind</span></a><p>Seu companheiro de IA em Azeroth.</p></div><div class="footer-links"><a href="#recursos">Recursos</a><a href="#download">Download</a><a href="#como-instalar">Instalação</a><a href="#atualizacoes">Changelog</a><a href="#faq">FAQ</a></div><div class="footer-social"><a href="https://github.com/mateusmaaia/AzerMind-wow" target="_blank" rel="noopener noreferrer" aria-label="AzerMind no GitHub">GitHub ↗</a><a href="https://github.com/mateusmaaia/AzerMind-wow/issues" target="_blank" rel="noopener noreferrer" aria-label="Suporte no GitHub">Suporte ↗</a></div></div><div class="shell footer-bottom"><span>Projeto comunitário, independente e não afiliado à Blizzard Entertainment.</span><span>Fork do projeto <a href="https://github.com/chelinho139/wow-ai" target="_blank" rel="noopener noreferrer">wow-ai</a> · <a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licença MIT</a></span></div></footer>
+    <footer class="site-footer"><div class="shell footer-main"><div class="footer-brand"><a class="brand" href="#inicio"><span class="brand-emblem"><img src="assets/emblem.webp" alt="" width="44" height="44"></span><span>AzerMind</span></a><p>Seu companheiro de IA em Azeroth.</p></div><div class="footer-links"><a href="#recursos">Recursos</a><a href="#download">Download</a><a href="#como-instalar">Instalação</a><a href="#atualizacoes">Changelog</a><a href="#faq">FAQ</a></div><div class="footer-social"><a href="https://github.com/mateusmaaia/AzerMind-wow" target="_blank" rel="noopener noreferrer" aria-label="AzerMind no GitHub">Código aberto no GitHub ↗</a><a href="https://github.com/mateusmaaia/AzerMind-wow/issues" target="_blank" rel="noopener noreferrer" aria-label="Suporte no GitHub">Suporte ↗</a></div></div><div class="shell footer-bottom"><span>Projeto comunitário, independente e não afiliado à Blizzard Entertainment.</span><span>Fork do projeto <a href="https://github.com/chelinho139/wow-ai" target="_blank" rel="noopener noreferrer">wow-ai</a> · <a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licença MIT</a></span></div></footer>
   </div>
   <dialog class="preview-dialog" id="preview-dialog" aria-label="Imagem ampliada da interface AzerMind"><form method="dialog"><button class="close-dialog" aria-label="Fechar imagem">✕</button></form><img src="assets/addon-screenshot.webp" alt="Interface completa do addon AzerMind, com conversa e contexto do personagem" width="1074" height="735"></dialog>
 </body>

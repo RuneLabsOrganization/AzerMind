@@ -131,6 +131,8 @@ Models come from local discovery, configured catalogs and bundled compatibility 
 
 ### Character sharing and guides
 
+New profiles start with automatic character sharing enabled, all categories selected, and full bag details. Existing sharing preferences carry over. In **Settings > Character**, select **All available** to enable every category and full bags, or turn off individual fields. **Basic** shares game, character and zone. **Clear selection** clears the fields and turns bags off. Click **Save** to apply your choices.
+
 Under **Settings > Character**, choose game/client, identity, realm/guild, zone, coordinates, money/XP, talent points and ranks, professions, skills, learned spells, quest IDs and equipped items. Quest sharing includes the active log and character completion IDs reported by the client's API. Ready-to-turn-in quests remain active; completed history means already delivered. Missing APIs and partial history are labeled, and absence from the list does not establish quest eligibility. Use presets and **Preview**, then **Save**. You can disable automatic sharing; manual attachments still form part of your message. Talent sharing includes tree totals, purchased ranks and unspent points when the client provides them; pending edits and partial data are identified. Pet abilities are not collected. Missing data and size limits are identified. Disabling sharing does not erase previously sent information.
 
 Under **Settings > Guide references**, use **+ Add guide** to add links and the
@@ -165,6 +167,8 @@ Use **Details** to browse bosses and loot without changing your selection. **Ref
 Right-click a quest link to mark an available objective or turn-in on the map. Multiple locations open a chooser. Missing coordinates are not guessed, and manual marks do not automatically track progress.
 
 Focus the input and shift-click supported items, spells, quests or links to attach them. Attachments expand to reference data when sent. Click a reply or `/azermind copy` to copy it. Use `/ai <text>` or the `[reply]` link to answer the agent. `/r` remains the game's normal whisper reply; AzerMind does not intercept native chat command handlers.
+
+In the AzerMind message box, type `/` at the start of a word to suggest items and quests. Try `Can I accept /quest avast` or `Compare /item taur`. Use ↑ and ↓ to choose a result, then press Enter or Tab, or click a row, to insert its link. Esc dismisses the list. With the list closed, Enter sends the draft. Shift+Enter adds a line. Suggestions come from your character and the bundled catalog, and you can insert multiple links in one question.
 
 ### Maps and macros
 

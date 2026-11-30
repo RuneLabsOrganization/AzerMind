@@ -3,10 +3,26 @@ on:
   push:
     paths:
       - 'client-go/**'
+      - 'bridge/capture.ps1'
+      - 'bridge/config.example.json'
+      - 'docs/WOW-ADDON-PRIMER.md'
+      - 'packaging/windows/Client.ps1'
+      - 'tools/package-client.ps1'
+      - 'tests/windows_client_smoke.ps1'
+      - 'tests/knowledge_companion_smoke.js'
+      - 'addon/AzerMind_Data/Knowledge.json.gz'
       - '.github/workflows/go-client.yml'
   pull_request:
     paths:
       - 'client-go/**'
+      - 'bridge/capture.ps1'
+      - 'bridge/config.example.json'
+      - 'docs/WOW-ADDON-PRIMER.md'
+      - 'packaging/windows/Client.ps1'
+      - 'tools/package-client.ps1'
+      - 'tests/windows_client_smoke.ps1'
+      - 'tests/knowledge_companion_smoke.js'
+      - 'addon/AzerMind_Data/Knowledge.json.gz'
       - '.github/workflows/go-client.yml'
 
 jobs:
@@ -24,3 +40,27 @@ jobs:
       - run: go test -race ./...
       - run: go vet ./...
       - run: GOOS=windows GOARCH=amd64 go build -o /tmp/AzerMind.exe ./cmd/azermind
+
+  windows-client:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: client-go/go.mod
+          cache-dependency-path: client-go/go.mod
+      - run: go test ./...
+        working-directory: client-go
+      - run: ./tests/windows_client_smoke.ps1
+        shell: powershell
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Exercise provider stdio from the standalone client
+        working-directory: client-go
+        shell: pwsh
+        run: |
+          $binary = Join-Path $env:RUNNER_TEMP 'azermind-mcp-smoke.exe'
+          go build -o $binary ./cmd/azermind
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node ../tests/knowledge_companion_smoke.js $binary

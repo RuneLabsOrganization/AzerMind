@@ -13,7 +13,7 @@ local function Money(value, compact)
     return string.format("%dg %ds %dc", math.floor(value / 10000), math.floor(value / 100) % 100, value % 100)
 end
 
-function AzerMind.AuctionItemDetails(item, compact)
+local function LedgerDetails(item, compact)
     local api = AHledgerAPI
     if type(api) ~= "table" or type(api.GetPrice) ~= "function" then return nil end
     local ok, price = pcall(api.GetPrice, item)
@@ -38,4 +38,21 @@ function AzerMind.AuctionItemDetails(item, compact)
         (price.snapshot and " (bundled snapshot; not live)" or " (latest available scan; not a sale guarantee)")
     lines[#lines+1] = "Prices from AHledger (ahledger.com)"
     return table.concat(lines, "\n")
+end
+
+function AzerMind.AuctionItemDetails(item, compact)
+    local ledger = LedgerDetails(item, compact)
+    if ledger then return ledger end
+    local api = Auctionator and Auctionator.API and Auctionator.API.v1
+    if not api or type(api.GetAuctionPriceByItemID) ~= "function" or type(item) ~= "number" then return end
+    local ok, price = pcall(api.GetAuctionPriceByItemID, "AzerMind", item)
+    local money = ok and Money(price, compact)
+    if not money then return end
+    local age
+    if type(api.GetAuctionAgeByItemID) == "function" then
+        local success, days = pcall(api.GetAuctionAgeByItemID, "AzerMind", item)
+        if success and type(days) == "number" and days >= 0 and days <= 21 then age = math.floor(days) end
+    end
+    return "Auctionator (last scan): " .. money .. " per unit\nObserved: " ..
+        (age and (age .. (age == 1 and " day ago" or " days ago")) or "age unknown")
 end

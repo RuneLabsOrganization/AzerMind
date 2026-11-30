@@ -467,6 +467,7 @@ function M.MarkQuest(id, title, point)
 	db.questMarks[tostring(id)]={name=key,title=title,questID=id,points={{point[1],point[2],point[3],point[4] or title,"quest"}}}
 	db.hidden[key]=nil
 	M.Navigate(key,1)
+	if AzerMind and AzerMind.SetTomTomMark then AzerMind.SetTomTomMark(id,title,point) end
 	-- Use the client's own minimap waypoint only when that feature is available.
 	if C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates and Try(C_Map.CanSetUserWaypointOnMap,point[1]) then
 		local waypoint=Try(UiMapPoint.CreateFromCoordinates,point[1],point[2]/100,point[3]/100)
@@ -483,6 +484,7 @@ function M.MarkQuest(id, title, point)
 	return true
 end
 function M.RemoveQuestMark(id)
+	if AzerMind and AzerMind.RemoveTomTomMark then AzerMind.RemoveTomTomMark(id) end
 	local db=DB(); local key="quest:"..tostring(id)
 	local own=db.questWaypoint
 	if own and own.id==id then

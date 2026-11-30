@@ -11,18 +11,11 @@ import (
 	"github.com/mateusmaaia/AzerMind-wow/client-go/internal/transport"
 )
 
-type Capture struct {
-	Enabled        *bool  `json:"enabled"`
-	ProcessName    string `json:"processName"`
-	CellPx         int    `json:"cellPx"`
-	CellsPerRow    int    `json:"cellsPerRow"`
-	MaxRows        int    `json:"maxRows"`
-	IntervalMs     int    `json:"intervalMs"`
-	Python         string `json:"python"`
-	WindowName     string `json:"windowName"`
-	KeepComposited bool   `json:"keepComposited"`
-}
+type Capture = transport.CaptureConfig
 type Config struct {
+	UsePreviousCatalog bool                     `json:"usePreviousCatalog"`
+	GameTools          *bool                    `json:"gameTools"`
+	File               string                   `json:"-"`
 	AddonDir           string                   `json:"addonDir"`
 	InboxFile          string                   `json:"inboxFile"`
 	SavedVariablesFile string                   `json:"savedVariablesFile"`
@@ -44,7 +37,7 @@ type Config struct {
 }
 
 func Load(file string) (Config, error) {
-	var c Config
+	c := Config{File: file, PrimerFile: "docs/WOW-ADDON-PRIMER.md"}
 	b, err := os.ReadFile(file)
 	if err != nil {
 		return c, fmt.Errorf("read %s: %w", file, err)
@@ -82,7 +75,7 @@ func Load(file string) (Config, error) {
 	if c.Agent == "" {
 		c.Agent = "claude"
 	}
-	c.Agent = strings.ToLower(c.Agent)
+	c.Agent = strings.ToLower(strings.TrimSpace(c.Agent))
 	if !agents.IsAgent(c.Agent) {
 		return c, fmt.Errorf("unsupported agent %q", c.Agent)
 	}
@@ -107,7 +100,43 @@ func Load(file string) (Config, error) {
 	if c.Agents == nil {
 		c.Agents = map[string]agents.Config{}
 	}
-	if c.InboxFile == "" {
+	// Older Node installations stored Claude's overrides at the top level.
+	var raw struct {
+		ClaudePath     string
+		Model          string
+		PermissionMode string
+		AllowedTools   []string
+		Agents         map[string]map[string]json.RawMessage
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return c, err
+	}
+	own := c.Agents["claude"]
+	keys := raw.Agents["claude"]
+	if _, exists := keys["path"]; !exists {
+		own.Path = raw.ClaudePath
+	}
+	if _, exists := keys["model"]; !exists {
+		own.Model = raw.Model
+	}
+	if _, exists := keys["permissionMode"]; !exists {
+		own.PermissionMode = raw.PermissionMode
+	}
+	if _, exists := keys["allowedTools"]; !exists {
+		own.AllowedTools = raw.AllowedTools
+	}
+	c.Agents["claude"] = own
+	for id, provider := range c.Agents {
+		switch provider.PermissionMode {
+		case "", "acceptEdits", "default", "bypassPermissions":
+		default:
+			return c, fmt.Errorf("invalid permissionMode for %s", id)
+		}
+	}
+	if strings.EqualFold(filepath.Base(c.SavedVariablesFile), "WoWClaude.lua") {
+		c.SavedVariablesFile = filepath.Join(filepath.Dir(c.SavedVariablesFile), "AzerMind.lua")
+	}
+	if c.InboxFile == "" || strings.Contains(c.InboxFile, "WoWClaude") {
 		c.InboxFile = filepath.Join(c.AddonDir, "AzerMind", "Inbox.lua")
 	}
 	if c.Capture.Enabled == nil {

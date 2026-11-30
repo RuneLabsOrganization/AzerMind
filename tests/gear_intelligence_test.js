@@ -14,7 +14,7 @@ function fixture(extra = '') {
   };
   run(`
     calls=0
-    AzerMind={ContextSettings=function() return {equipment=true},true end}
+    AzerMind={ContextSettings=function() return {equipment=true,quests=true,zone=true},true end}
     destination={status="ok",name="Razorfen Downs",provenance="explicit"}
     hunts={status="ok",version="1.1.4",class="MAGE",spec="Frost",entries={
       {itemID=100,name="Ice staff",slot="MainHand",owned=false},
@@ -105,4 +105,13 @@ test('adapter errors do not block chat or expose raw stack traces',()=>{
   const vm=fixture('AzerMind.ReadDungeonLoot=function() error("C:/private/path/token") end');
   const text=vm.get('AzerMind.GearQuestionContext("GearQuest RFD")');
   assert.match(text,/unavailable/i); assert.doesNotMatch(text,/private|token/);
+});
+
+test('equipment-only sharing keeps character, spec, delivered quests and current dungeon private',()=>{
+  const vm=fixture('AzerMind.ContextSettings=function() return {equipment=true},true end');
+  const text=vm.get('AzerMind.GearQuestionContext("gear RFD")');
+  assert.match(text,/Ice staff/);
+  assert.doesNotMatch(text,/MAGE|Frost|already turned in/);
+  vm.run('destination.provenance="current"');
+  assert.equal(vm.get('AzerMind.GearQuestionContext("any upgrade?")'),'');
 });

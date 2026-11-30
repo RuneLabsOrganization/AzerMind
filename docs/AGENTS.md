@@ -1,5 +1,7 @@
 # Agents
 
+> **Advanced / source installation reference.** This document describes the manual Node.js bridge, not the CurseForge + packaged Client flow. Player-facing Windows, macOS, Linux and agent preparation guides are maintained in [the website guides](../website/guides.html). Packaged Client installation remains subject to release validation.
+
 The bridge can drive three coding agents: Claude Code, OpenAI Codex and xAI's Grok Build. This page is the reference for each: what to install, how the bridge starts it, what its permission settings mean, and what it cannot do. The code is `bridge/agents.js`, one entry per agent; `bridge.js` only knows the interface (build the arguments, hand over the prompt, read the stream).
 
 ## Choosing one

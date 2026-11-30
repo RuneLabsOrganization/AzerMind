@@ -458,7 +458,7 @@ AzerMindCatalog.questIndex[480]={["id"]=480,["name"]="The Weaver",["level"]=22,[
 AzerMindCatalog.questIndex[481]={["id"]=481,["name"]="Dalar's Analysis",["level"]=14,["zoneID"]=130,["cityIDs"]={},["requiredLevel"]=10,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[482]={["id"]=482,["name"]="Dalaran's Intentions",["level"]=14,["zoneID"]=130,["cityIDs"]={},["requiredLevel"]=10,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[483]={["id"]=483,["name"]="The Relics of Wakening",["level"]=9,["zoneID"]=141,["cityIDs"]={},["requiredLevel"]=4,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[484]={["id"]=484,["name"]="Young Crocolisk Skins",["level"]=22,["zoneID"]=11,["cityIDs"]={},["requiredLevel"]=18,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[484]={["id"]=484,["name"]="Young Crocolisk Skins",["level"]=22,["zoneID"]=11,["cityIDs"]={},["requiredLevel"]=18,["requiredRaces"]=4294967373,["requiredMinRep"]={72,0}}
 AzerMindCatalog.questIndex[485]={["id"]=485,["name"]="Find OOX-09/HL!",["level"]=48,["zoneID"]=47,["cityIDs"]={},["requiredLevel"]=43}
 AzerMindCatalog.questIndex[486]={["id"]=486,["name"]="Ursal the Mauler",["level"]=12,["zoneID"]=141,["cityIDs"]={},["requiredLevel"]=4,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[487]={["id"]=487,["name"]="The Road to Darnassus",["level"]=8,["zoneID"]=141,["cityIDs"]={},["requiredLevel"]=5,["requiredRaces"]=4294967373}
@@ -975,7 +975,7 @@ AzerMindCatalog.questIndex[1032]={["id"]=1032,["name"]="Satyr Slaying!",["level"
 AzerMindCatalog.questIndex[1033]={["id"]=1033,["name"]="Elune's Tear",["level"]=22,["zoneID"]=331,["cityIDs"]={},["requiredLevel"]=20,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[1034]={["id"]=1034,["name"]="The Ruins of Stardust",["level"]=23,["zoneID"]=331,["cityIDs"]={},["requiredLevel"]=20,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[1035]={["id"]=1035,["name"]="Fallen Sky Lake",["level"]=30,["zoneID"]=331,["cityIDs"]={},["requiredLevel"]=20,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[1036]={["id"]=1036,["name"]="Avast Ye, Scallywag",["level"]=60,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=55}
+AzerMindCatalog.questIndex[1036]={["id"]=1036,["name"]="Avast Ye, Scallywag",["level"]=60,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={87,3000},["requiredMaxRep"]={21,-6000}}
 AzerMindCatalog.questIndex[1037]={["id"]=1037,["name"]="Velinde Starsong",["level"]=30,["zoneID"]=331,["cityIDs"]={},["requiredLevel"]=25,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[1038]={["id"]=1038,["name"]="Velinde's Effects",["level"]=30,["zoneID"]=331,["cityIDs"]={1657},["requiredLevel"]=25,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[1039]={["id"]=1039,["name"]="The Barrens Port",["level"]=30,["zoneID"]=331,["cityIDs"]={1657},["requiredLevel"]=25,["requiredRaces"]=4294967373}

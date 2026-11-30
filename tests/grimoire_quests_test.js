@@ -34,3 +34,39 @@ test('quest layout keeps selection, page navigation and draft-only attachments i
  assert.match(vm.value('ATTACHED'),/Active quest:/);assert.match(vm.value('ATTACHED'),/Quest 1/);
  assert.equal(vm.value('CHAT'),vm.value('P.chatId'));
 });
+test('incremental quest context orders active IDs, records objective changes and distinguishes missing data',t=>{
+ const vm=boot(t);
+ vm.run(`
+  local total,progress,ready=2,1,false
+  C_QuestLog={
+    GetNumQuestLogEntries=function() return total end,
+    GetInfo=function(i) return {questID=(i==1 and 3341 or 500),title=(i==1 and "Bring the End" or "Earlier")} end,
+    IsComplete=function(id) return id==3341 and ready end,
+    GetQuestObjectives=function(id)
+      return id==3341 and {{text="Skull",numFulfilled=progress,numRequired=2,finished=ready}} or {}
+    end,
+    GetAllCompletedQuestIDs=function() return {} end,
+  }
+  local function observe()
+    local result={}
+    AzerMind.GameContext({quests=true},"off",result,2)
+    return result
+  end
+  local first=observe().quests
+  assert(first:find("500 Earlier",1,true)<first:find("3341 Bring the End",1,true))
+  assert(first:find("Skull [1/2]",1,true))
+  progress,ready=2,true
+  local next=observe().quests
+  assert(next:find("Skull [2/2] (complete)",1,true) and next:find("ready to turn in",1,true))
+  C_QuestLog.GetQuestObjectives=function() return nil end
+  local incomplete=observe()
+  assert(incomplete._incomplete.quests and incomplete.quests==nil)
+  total=0
+  assert(observe().quests:find("Quest log: empty.",1,true))
+  C_QuestLog.GetNumQuestLogEntries=function() return 1, 2 end
+  C_QuestLog.GetInfo=function() return {isHeader=true, isCollapsed=true} end
+  assert(observe()._incomplete.quests)
+  C_QuestLog.GetNumQuestLogEntries=nil
+  assert(observe()._incomplete.quests)
+ `);
+});

@@ -101,6 +101,90 @@ function AzerMind.BagContext(mode)
 	return table.concat(lines, "\n")
 end
 
+-- A nil slot is meaningful only after its reader ran successfully. Keep the
+-- item string intact: its suffix distinguishes enchants and random properties.
+local function Probe(fn, ...)
+	if type(fn) == "function" then return pcall(fn, ...) end
+	return false
+end
+local function ItemFields(link)
+	if type(link) ~= "string" then return end
+	local key, name = link:match("|H(item:[^|]+)|h%[([^%]]+)%]|h")
+	if key then return key, name end
+end
+
+function AzerMind.EquippedSlotContext()
+	local slots = {"Head", "Neck", "Shoulders", "Shirt", "Chest", "Waist", "Legs", "Feet", "Wrists", "Hands",
+		"Ring 1", "Ring 2", "Trinket 1", "Trinket 2", "Back", "Main hand", "Off hand", "Ranged", "Tabard"}
+	local lines = {"Currently equipped items (by slot):"}
+	for slot, label in ipairs(slots) do
+		local ok, link = Probe(GetInventoryItemLink, "player", slot)
+		if not ok then return nil, true end
+		local key = ItemFields(link)
+		if key then
+			local description = AzerMind.ExpandLinks(AzerMind.NormalizeItemLink(link))
+			lines[#lines+1] = label .. ": " .. key .. " " .. description
+		else
+			local identified, id = Probe(GetInventoryItemID, "player", slot)
+			local checked, texture = Probe(GetInventoryItemTexture, "player", slot)
+			if link or id or texture or not (identified or checked) then return nil, true end
+			lines[#lines+1] = label .. ": empty"
+		end
+	end
+	return table.concat(lines, "\n"), false
+end
+
+-- Schema 2 uses a stable order by bag and slot in full mode. Summary retains
+-- just totals per displayed name. Bank, equipped slots and bag layout never
+-- enter the summary, including when a container read fails mid-scan.
+function AzerMind.BagSlotContext(mode)
+	if mode ~= "full" and mode ~= "summary" then return nil end
+	local api = C_Container or {}
+	local counts, slots = {}, {}
+	for bag = 0, 4 do
+		local ok, capacity = Probe(api.GetContainerNumSlots or GetContainerNumSlots, bag)
+		if not ok or type(capacity) ~= "number" or capacity < 0 or capacity > 256 or
+			capacity ~= math.floor(capacity) or (bag == 0 and capacity == 0) then return nil, true end
+		for slot = 1, capacity do
+			local read, info, amount = Probe(api.GetContainerItemInfo or GetContainerItemInfo, bag, slot)
+			if not read then return nil, true end
+			local link, id
+			if type(info) == "table" then
+				link, amount, id = info.hyperlink, info.stackCount, info.itemID
+			end
+			if info == nil then
+				local check = api.GetContainerItemID or GetContainerItemID or api.GetContainerItemLink or GetContainerItemLink
+				if type(check) == "function" then
+					local checked, item = Probe(check, bag, slot)
+					if not checked or item then return nil, true end
+				end
+			end
+			if info ~= nil then
+				if not link then link = Read(api.GetContainerItemLink or GetContainerItemLink, bag, slot) end
+				local key, name = ItemFields(link)
+				if not key or type(amount) ~= "number" or amount <= 0 or amount ~= math.floor(amount) then return nil, true end
+				if id and tonumber(key:match("^item:(%d+)")) ~= id then return nil, true end
+				if mode == "full" then
+					slots[#slots+1] = ("Bag %d slot %d: %s x%d %s"):format(bag, slot, name, amount, key)
+				else
+					counts[name] = (counts[name] or 0) + amount
+				end
+			end
+		end
+	end
+	local lines = {"Bags (live, " .. mode .. "; excludes equipped and bank):"}
+	if mode == "summary" then
+		local names = {}
+		for name in pairs(counts) do names[#names+1] = name end
+		table.sort(names)
+		for _, name in ipairs(names) do lines[#lines+1] = name .. " x" .. counts[name] end
+	else
+		for _, line in ipairs(slots) do lines[#lines+1] = line end
+	end
+	if #lines == 1 then lines[#lines+1] = "Bags are empty." end
+	return table.concat(lines, "\n"), false
+end
+
 local categoryFamilies = {
     {"all","All items"},{"class:4","Armor",4},{"class:2","Weapons",2},
     {"accessories","Accessories"},{"class:0","Consumables",0},{"class:7","Materials",7},
@@ -308,6 +392,8 @@ function AzerMind.ShowItemPicker()
 						if p.mode=="catalog" then GameTooltip:AddLine(AzerMind.CatalogItemDetails(self.item.id),0.8,0.85,0.85,true) end
 						local auction = AzerMind.AuctionItemDetails and AzerMind.AuctionItemDetails(self.item.id, not self.auctionExpanded)
 						if auction then GameTooltip:AddLine(auction,0.8,0.85,0.85,true) end
+						local inventory = AzerMind.SyndicatorItemSummary and AzerMind.SyndicatorItemSummary(self.item.id)
+						if inventory then GameTooltip:AddLine(inventory,0.8,0.85,0.85,true) end
 						GameTooltip:Show()
                     end
                     row:SetScript("OnEnter",function(self)
@@ -319,7 +405,7 @@ function AzerMind.ShowItemPicker()
                     end)
 					row:RegisterForClicks("LeftButtonUp","RightButtonUp")
                     local select=row:GetScript("OnClick")
-                    row:SetScript("OnClick",function(self,button) if button=="RightButton" then self:SetChecked(p.selected[self.item.key] or false); AzerMind.ShowSourceBrowser("item",self.item.id) else select(self) end end)
+			row:SetScript("OnClick",function(self,button) if button=="RightButton" then self:SetChecked(p.selected[self.item.key] or false); AzerMind.ShowSourceBrowser("item",self.item.id,p) else select(self) end end)
                     row:SetScript("OnLeave",function(self) self:SetScript("OnUpdate",nil); GameTooltip:Hide() end); p.rows[used]=row
 				end
 				row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-(i-1)*48)

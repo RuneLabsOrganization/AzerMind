@@ -33,7 +33,6 @@ local STRIP_TRIES = 3 -- re-show an unacknowledged message this many times befor
 local CELL, CELLS_PER_ROW, MAX_ROWS = 4, 200, 32
 -- Keep the decoder geometry stable; smaller frames use more transport fragments.
 local STRIP_PAYLOAD = math.floor(CELLS_PER_ROW * MAX_ROWS * Codec.BITS / 8) - 8
-local FRAGMENT_BYTES = 1100
 local STRIP_SECONDS = 120 -- max per message; it leaves the strip as soon as the bridge acknowledges
 local POLL_SCHEDULE = { 5, 10, 16, 24, 34, 46, 60, 80, 100, 130, 160, 200, 240, 300 }
 local POLL_TAIL = 60
@@ -89,19 +88,44 @@ function AzerMind.PlainText(s)
 	return text
 end
 
+-- Explicit linked tooltips belong to the player's message. Automatically
+-- appended observations must be recollected under the current consent on retry.
+function AzerMind.WithoutObservations(text, encoded, keepCursor)
+	for _, label in ipairs({"Addon gear observations", "Current action bars and keybinds (question-scoped snapshot)", "Route observations"}) do
+		local marker = "\n\n--- " .. label .. " ---"
+		local pos = text:find(encoded and ToHex(marker) or marker, 1, true)
+		if pos then text = text:sub(1,pos-1) end
+	end
+	if keepCursor or not text:find(encoded and ToHex("Cursor ") or "Cursor ", 1, true) then return text end
+	if encoded then
+		text = text:gsub("%x%x", function(pair) return string.char(tonumber(pair, 16)) end)
+	end
+	local lines = {}
+	for line in (text .. "\n"):gmatch("(.-)\n") do
+		local kind = line:match("^Cursor (%a+): %[%[")
+		if kind ~= "item" and kind ~= "quest" and kind ~= "spell" and kind ~= "npc" then
+			lines[#lines + 1] = line
+		end
+	end
+	text = table.concat(lines, "\n")
+	return encoded and ToHex(text) or text
+end
+
 -- Keep attachments in storage and on the wire, out of the message bubble.
 function AzerMind.MessageText(role, text)
 	text = AzerMind.PlainText(text)
 	if role == "user" then
 		local start = text:find("\n\n--- Linked from the game ---", 1, true)
 		if start then text = text:sub(1, start - 1) end
-		start = text:find("\n\n--- Current action bars and keybinds (question-scoped snapshot) ---", 1, true)
-		if start then text = text:sub(1, start - 1) end
-		start = text:find("\n\n--- Route observations ---", 1, true)
-		if start then text = text:sub(1, start - 1) end
+		text = AzerMind.WithoutObservations(text, false, true)
 	elseif role == "assistant" then
-		local start = text:find("\n%s*TL;DR:%s*\n")
-		if start and text:sub(1, start - 1):find("%S") then text = text:sub(1, start - 1) end
+		local start, finish = text:find("\n%s*TL;DR:[ \t]*\r?\n")
+		if start then
+			local body = text:sub(1, start - 1)
+			local summary = text:sub(finish + 1):match("^%s*(.-)%s*$")
+			-- The summary may contain the only answer to part of the question.
+			if body:find("%S") and (summary == "" or body:find(summary, 1, true)) then text = body end
+		end
 	end
 	return text
 end
@@ -232,6 +256,15 @@ local function InitDB()
 	if AzerMindTheme then AzerMindTheme.ApplyOpacity(s.opacity) end
 	if s.autoRefresh == nil then s.autoRefresh = true end
 	if s.signal == nil then s.signal = true end
+	-- Earlier releases persisted their defaults and player choices identically.
+	-- Use the new defaults only when no sharing preferences have been saved.
+	if s.context == nil and s.contextMode == nil and s.contextFields == nil and s.inventoryContextMode == nil
+		and s.shareGroupInFull == nil and s.shareReputationInFull == nil then
+		s.contextMode = "full"
+		s.inventoryContextMode = "full"
+		s.shareGroupInFull = true
+		s.shareReputationInFull = true
+	end
 	if s.contextMode ~= "full" and s.contextMode ~= "custom" then s.contextMode = "basic" end
 	if s.context == nil then s.context = true end -- tell the agent about the character, zone, etc.
 	if s.inventoryContextMode ~= "summary" and s.inventoryContextMode ~= "full" then s.inventoryContextMode = "off" end
@@ -353,6 +386,8 @@ end
 local strip
 local cellPool = {}
 local stripPhysicalHeight
+local pulse
+local RefreshStrip
 
 local function UpdateStripScale()
 	if not strip then return end
@@ -382,36 +417,94 @@ local function EnsureStrip()
 end
 
 local function HideStrip()
+	if run.stripShown and AzerMind.Bench and AzerMind.Bench.active then AzerMind.Bench.Strip(nil, false) end
 	if strip then strip:Hide() end
 	run.stripShown = nil
 end
 
-local function ShowStrip(id, payload)
+local function PaintStrip(s, id, payload, cell)
+	if s.paintId == id and s.paintPayload == payload and s.paintCell == cell then return end
 	local cells = Codec.Encode(id % 65536, payload)
-	local s = EnsureStrip()
-	UpdateStripScale()
 	local rows = math.ceil(#cells / CELLS_PER_ROW)
-	s:SetSize(CELLS_PER_ROW * CELL, rows * CELL)
+	local columns = cell == CELL and CELLS_PER_ROW or math.min(#cells, CELLS_PER_ROW)
+	s:SetSize(columns * cell, rows * cell)
 	local total = #cells
 	for i = 1, total do
 		local t = cellPool[i]
 		if not t then
 			t = s:CreateTexture(nil, "OVERLAY")
-			t:SetSize(CELL, CELL)
-			local c = (i - 1) % CELLS_PER_ROW
-			local r = math.floor((i - 1) / CELLS_PER_ROW)
-			t:SetPoint("TOPLEFT", s, "TOPLEFT", c * CELL, -r * CELL)
 			cellPool[i] = t
 		end
-		local cr, cg, cb = Codec.CellColor(cells[i] or 0)
-		t:SetColorTexture(cr, cg, cb, 1)
-		t:Show()
+		if t.amCellSize ~= cell then
+			t.amCellSize = cell
+			t:SetSize(cell, cell)
+			local c = (i - 1) % CELLS_PER_ROW
+			local r = math.floor((i - 1) / CELLS_PER_ROW)
+			t:ClearAllPoints()
+			t:SetPoint("TOPLEFT", s, "TOPLEFT", c * cell, -r * cell)
+		end
+		if t.amValue ~= cells[i] or s.paintCell ~= cell then
+			local cr, cg, cb = Codec.CellColor(cells[i], cell == 2)
+			t:SetColorTexture(cr, cg, cb, 1)
+			t.amValue = cells[i]
+		end
+		if i > (s.paintCount or 0) then t:Show() end
 	end
-	for i = total + 1, #cellPool do
+	for i = total + 1, s.paintCount or 0 do
 		cellPool[i]:Hide()
 	end
+	s.paintId, s.paintPayload, s.paintCell, s.paintCount = id, payload, cell, total
+end
+
+local function ShowStrip(id, payload, ids, part, count)
+	local compact = run.stripProfile == 2
+	if compact and pulse and pulse.id == id and pulse.payload == payload then return end
+	pulse = nil
+	local rec = run.outbound[id]
+	-- A live bridge can be replaced with an older one. Later retry attempts
+	-- still pulse, but use the universally readable geometry and palette.
+	local cell = compact and (rec.tries or 1) == 1 and 2 or CELL
+	local s = EnsureStrip()
+	UpdateStripScale()
+	PaintStrip(s, id, payload, cell)
 	s:Show()
 	run.stripShown = true
+	for _, shown in ipairs(ids) do
+		local record = run.outbound[shown]
+		record.firstShownAt = record.firstShownAt or GetTime()
+		if not count or part == count then AzerMind.ArmReceiptRead(shown, record) end
+	end
+	if AzerMind.Bench and AzerMind.Bench.active then
+		local kinds = {}
+		for _, shown in ipairs(ids) do
+			local record = run.outbound[shown]
+			if record.contextEvent then kinds[shown] = "context"
+			elseif record.hello then kinds[shown] = "connection"
+			elseif record.cancel or record.settings or record.catalogRefresh or record.forget then kinds[shown] = "control"
+			else kinds[shown] = "request" end
+		end
+		AzerMind.Bench.Strip(ids, true, s.paintCount * cell * cell, kinds)
+	end
+	if not compact then return end
+	local showing = {id = id, payload = payload}
+	pulse = showing
+	C_Timer.After(0.40, function()
+		if pulse ~= showing then return end
+		HideStrip()
+		local delay
+		if count and part < count then
+			delay = 0.10
+		else
+			rec.pulseRounds = (rec.pulseRounds or 0) + 1
+			delay = math.min(15, 2 ^ math.min(rec.pulseRounds, 4))
+		end
+		C_Timer.After(delay, function()
+			if pulse ~= showing then return end
+			pulse = nil
+			if count then rec.pulsePart = part % count + 1 end
+			RefreshStrip()
+		end)
+	end)
 end
 
 -- Record: session, chat, id, cwd, flags, name, [context,] text. Several records
@@ -429,33 +522,65 @@ local function RecordFor(id, rec)
 end
 
 -- Redraw the strip from every outbound message the bridge hasn't acknowledged.
-local function RefreshStrip()
-	local ids = {}
-	for id, rec in pairs(run.outbound) do
-		if not rec.acked then table.insert(ids, id) end
+RefreshStrip = function()
+	if db.settings.mode ~= "pixel" then
+		pulse = nil
+		if strip then strip.paintPayload = nil end
+		HideStrip()
+		return
 	end
+	local ids = {}
+	local oldestContext
+	for id, rec in pairs(run.outbound) do
+		if not rec.acked then
+			if run.contextSchema == 2 and rec.ctx and rec.ctx:match("^AMCTX2 ") then
+				-- A newer revision must not reach the companion before an older
+				-- question using the same base. Independent controls still pass.
+				if not oldestContext or id < oldestContext then oldestContext = id end
+			else
+				table.insert(ids, id)
+			end
+		end
+	end
+	if oldestContext then table.insert(ids, oldestContext) end
 	if #ids == 0 then
+		pulse = nil
+		if strip then strip.paintPayload = nil end
 		HideStrip()
 		return
 	end
 	table.sort(ids)
 	-- Newest first; drop the oldest if the frame would overflow.
-	local parts, size, latest = {}, 0, ids[#ids]
+	local parts, shown, size, latest = {}, {}, 0, ids[#ids]
 	for i = #ids, 1, -1 do
 		local r = RecordFor(ids[i], run.outbound[ids[i]])
 		if #r > STRIP_PAYLOAD then
+			-- Deliver newer controls already in this frame before rotating an older request.
+			if #parts > 0 then break end
 			-- Hex chunks preserve UTF-8 bytes even when a boundary splits a character.
-			local count = math.ceil(#r / FRAGMENT_BYTES)
-			local part = math.floor(GetTime() / 0.75) % count + 1
-			local payload = table.concat({ "F1", Wire(db.session), tostring(ids[i]), tostring(part), tostring(count), ToHex(r:sub((part - 1) * FRAGMENT_BYTES + 1, part * FRAGMENT_BYTES)) }, US)
-			ShowStrip(ids[i], payload)
+			local rec = run.outbound[ids[i]]
+			if rec.fragmentRecord ~= r then
+				rec.fragmentRecord, rec.checksum, rec.pulsePart, rec.pulseRounds = r, nil, nil, nil
+			end
+			local count = math.ceil(#r / Codec.FRAGMENT_BYTES)
+			local part = run.stripProfile == 2 and math.min(rec.pulsePart or 1, count) or math.floor(GetTime() / 0.75) % count + 1
+			-- A companion may be downgraded while WoW is open. Retries use F1.
+			local checksum
+			if run.fragmentChecksum and (rec.tries or 1) == 1 then
+				rec.checksum = rec.checksum or Codec.RecordChecksum(r)
+				checksum = rec.checksum
+			end
+			local payload = Codec.Fragment(Wire(db.session), ids[i], r, part, checksum)
+			ShowStrip(ids[i], payload, {ids[i]}, part, count)
 			return
 		end
-		if size + #r + 1 > STRIP_PAYLOAD then break end
+		local nextSize = size + #r + (#parts > 0 and 1 or 0)
+		if nextSize > STRIP_PAYLOAD then break end
 		table.insert(parts, 1, r)
-		size = size + #r + 1
+		table.insert(shown, ids[i])
+		size = nextSize
 	end
-	ShowStrip(latest, table.concat(parts, RS))
+	ShowStrip(latest, table.concat(parts, RS), shown)
 end
 
 ---------------------------------------------------------------------------
@@ -750,7 +875,7 @@ local Finish -- defined below
 -- what the bridge knows, so later messages only carry it again if it changes.
 local function NoteAcked(rec)
 	rec.acked = true
-	if rec.ctx ~= nil then run.contextSent = rec.ctx end
+	if not run.contextSchema and rec.ctx ~= nil then run.contextSent = rec.ctx end
 end
 
 local function MarkAcked(id)
@@ -762,11 +887,31 @@ local function MarkAcked(id)
 	NotedBridge()
 end
 
+local function BenchEvent(id, chat, event, providerMs)
+	if AzerMind.Bench and AzerMind.Bench.active then AzerMind.Bench.Event(id, chat, event, providerMs) end
+end
+
 -- Dispatch a list of reply records to the chats waiting for them.
-local function ApplyReplies(replies)
+local function ApplyReplies(replies, readPath)
 	local matched = false
 	for _, r in ipairs(replies or {}) do
+		local receipt = r.status == "ack" or r.status == "context-resync" or r.status == "context-obsolete"
+		local addressed = (not r.addonSession or r.addonSession == db.session) and (not receipt or r.session == db.session)
+		if addressed and (r.status == "done" or r.status == "error" or r.status == "ack") and AzerMind.Bench and AzerMind.Bench.active then
+			AzerMind.Bench.Event(r.id, r.chat, r.status, r.providerMs, r, readPath)
+		end
 		local outbound = run.outbound[r.id]
+		if addressed and receipt and outbound and outbound.chat == r.chat then
+			if r.status == "context-resync" then
+				AzerMind.RepairContext(r.id, outbound)
+			elseif r.status == "context-obsolete" and outbound.hello then
+				MarkAcked(r.id)
+			elseif r.contextApplied ~= nil and outbound.ctx and outbound.ctx:match("^AMCTX2 ") then
+				if r.contextApplied then AzerMind.ConfirmContext(r.id) end
+				MarkAcked(r.id)
+				matched = true
+			end
+		end
 		if outbound and outbound.cancel and r.session == db.session and r.status == "cancel-ack" then MarkAcked(r.id) end
 		if outbound and outbound.catalogRefresh and r.session==db.session and (r.status=="models-refreshed" or r.status=="models-error") then
 			MarkAcked(r.id); run.modelsPending=nil
@@ -787,7 +932,7 @@ local function ApplyReplies(replies)
 			db.forget[r.chat] = nil
 		end
 		local c = FindChat(r.chat)
-		if c and c.pendingId and r.id == c.pendingId then
+		if addressed and not receipt and c and c.pendingId and r.id == c.pendingId then
 			matched = true
 			MarkAcked(r.id)
 			local denied = type(r.denied) == "table" and #r.denied > 0 and r.denied or nil
@@ -864,9 +1009,13 @@ local function TryLoadSlot(why)
 		AzerMind.UpdateStatus()
 		return
 	end
-	run.polls = (run.polls or 0) + 1
-	ScheduleNextPoll()
+	if AzerMind.Bench and AzerMind.Bench.active then AzerMind.Bench.Slot() end
+	if why ~= "receipt" then
+		run.polls = (run.polls or 0) + 1
+		ScheduleNextPoll()
+	end
 	local data = AzerMind_SlotData
+	if type(data) == "table" then AzerMind.ReadTransportCapabilities(data) end
 	if type(data) == "table" and type(data.now) == "number" then
 		-- The bridge's clock and ours are the same machine; translate to GetTime().
 		NotedBridge(GetTime() - (time() - data.now))
@@ -879,13 +1028,43 @@ local function TryLoadSlot(why)
 		if type(data.codexModels) == "table" then run.codexModels = data.codexModels end
 		if type(data.aiDefaults) == "table" then run.aiDefaults = data.aiDefaults end
 	end
-	local matched = ApplyReplies(type(data) == "table" and data.replies or nil)
+	local matched = ApplyReplies(type(data) == "table" and data.replies or nil, why)
 	if type(data) == "table" and data.restore then ImportRestore(data.restore) end
 	if type(data) == "table" and data.map and AzerMindMap then AzerMindMap.Sync(data.map) end
 	if why == "signal" and not matched then
 		run.signalUnreliable = true
 	end
 	AzerMind.Render()
+end
+
+function AzerMind.ReadTransportCapabilities(data)
+	local caps = type(data.protocol) == "table" and data.protocol or {}
+	run.contextSchema = caps.contextSchema == 2 and 2 or data.contextSchema == 1 and 1 or nil
+	run.reputationContext = caps.reputationContext == true
+	run.stripProfile = caps.stripProfile == 2 and 2 or nil
+	run.fragmentChecksum = Codec.SupportsChecksum(data.protocol)
+end
+
+-- WAVs use a rotating index. A positive signal only prompts a slot read;
+-- the session and full request ID in that slot establish delivery.
+function AzerMind.ArmReceiptRead(id, rec)
+	if rec.receiptToken or run.contextSchema ~= 2 or not rec.ctx or not rec.ctx:match("^AMCTX2 ") then return end
+	local token = {}
+	rec.receiptToken = token
+	local function waiting()
+		return run.outbound[id] == rec and rec.receiptToken == token and not rec.acked
+			and db.settings.mode == "pixel" and not run.slotsMissing and not run.slotsExhausted
+	end
+	local firstRead = false
+	C_Timer.After(0.35, function()
+		if waiting() and CheckSignal("ack", id) then firstRead = true; TryLoadSlot("receipt") end
+	end)
+	C_Timer.After(0.60, function()
+		if waiting() and not firstRead then TryLoadSlot("receipt") end
+	end)
+	C_Timer.After(2.10, function()
+		if waiting() then TryLoadSlot("receipt") end
+	end)
 end
 
 function AzerMind.UpdateLatency()
@@ -930,10 +1109,26 @@ end
 local function Tick()
 	if not db then return end
 	local now = GetTime()
+	if AzerMind.Bench and AzerMind.Bench.active then AzerMind.Bench.Tick(now, AnyPending()) end
 	if ui.frame and ui.frame:IsShown() and now >= (run.nextLatency or 0) then
 		AzerMind.UpdateLatency(); run.nextLatency = now + 5
 	end
 	PollPresence()
+	if run.contextSchema and AzerMind.FlushContextEvents and AzerMind.IsConnected() then
+		local needsUpdate = AnyPending()
+		if needsUpdate and run.contextSchema == 2 then
+			-- A restored question is already in the recovery outbox. Login
+			-- events must not publish a newer revision ahead of its replay.
+			needsUpdate = false
+			for _, chat in ipairs(db.chats) do
+				if chat.pendingId and chat.pendingId > run.loginSeq then needsUpdate = true; break end
+			end
+			for _, rec in pairs(run.outbound) do
+				if rec.ctx and not rec.acked then needsUpdate = false; break end
+			end
+		end
+		AzerMind.FlushContextEvents(now, run.contextSchema, needsUpdate, run.reputationContext)
+	end
 	-- Without presence beats, the only evidence is a slot read; spend one every
 	-- IDLE_POLL_SECONDS while idle so the light still reflects reality (and stays
 	-- green while the bridge is up: BridgeState allows for this interval).
@@ -953,7 +1148,7 @@ local function Tick()
 	end
 	-- Control messages have no waiting chat, so poll their explicit receipts too.
 	for _, rec in pairs(run.outbound) do
-		if (rec.forget or rec.settings or rec.catalogRefresh or rec.cancel) and not rec.acked and now - rec.sentAt >= 2
+		if (rec.forget or rec.settings or rec.catalogRefresh or rec.cancel or rec.policy) and not rec.acked and now - rec.sentAt >= 2
 			and now - (run.lastControlPoll or -1e9) >= 4 then
 			run.lastControlPoll = now
 			TryLoadSlot("control")
@@ -961,7 +1156,9 @@ local function Tick()
 		end
 	end
 	for id, rec in pairs(run.outbound) do
-		if not rec.settings and not rec.catalogRefresh and not rec.cancel and not rec.acked and CheckSignal("ack", id) then
+		local needsReceipt = rec.ctx and rec.ctx:match("^AMCTX2 ")
+		if not needsReceipt and not rec.settings and not rec.catalogRefresh and not rec.cancel and not rec.acked and CheckSignal("ack", id) then
+			BenchEvent(id, rec.chat, "ack")
 			NoteAcked(rec)
 			changed = true
 			NotedBridge()
@@ -969,7 +1166,7 @@ local function Tick()
 		-- A hello only needs the bridge to have been seen; it never escalates.
 		-- A forget is the same, but the bridge must have been seen a moment after
 		-- the record went up, so it had a chance to read it.
-		if rec.hello and not rec.acked and run.bridgeSeen and run.bridgeSeen >= rec.sentAt then
+		if rec.hello and not needsReceipt and not rec.acked and run.bridgeSeen and run.bridgeSeen >= rec.sentAt then
 			NoteAcked(rec)
 			changed = true
 		end
@@ -977,12 +1174,13 @@ local function Tick()
 			if rec.forget then db.forget[rec.forget] = nil end
 			run.outbound[id] = nil
 			changed = true
-		elseif rec.hello and now - rec.sentAt >= 20 then
+		elseif rec.hello and not rec.policy and now - rec.sentAt >= 20 then
 			run.outbound[id] = nil
 			changed = true
 		elseif now - rec.sentAt >= STRIP_SECONDS then
 			rec.tries = (rec.tries or 1) + 1
 			if rec.tries <= STRIP_TRIES then
+				BenchEvent(id, rec.chat, "retry")
 				-- Nobody picked it up: show it again.
 				rec.sentAt = now
 				changed = true
@@ -1002,6 +1200,7 @@ local function Tick()
 				end
 				run.outbound[id] = nil
 				run.pixelFailed = true
+				BenchEvent(id, rec.chat, "fallback")
 				changed = true
 				AzerMind.ArmAutoRefresh()
 			end
@@ -1032,10 +1231,11 @@ end
 local function ProcessInbox()
 	local inbox = AzerMind_Inbox
 	if type(inbox) ~= "table" then return end
+	AzerMind.ReadTransportCapabilities(inbox)
 	if type(inbox.cwd) == "string" and inbox.cwd ~= "" then run.bridgeCwd = inbox.cwd end
 	if type(inbox.agent) == "string" and inbox.agent ~= "" then run.bridgeAgent = inbox.agent end
 	if type(inbox.agents) == "table" and #inbox.agents > 0 then run.bridgeAgents = inbox.agents end
-	ApplyReplies(inbox.replies)
+	ApplyReplies(inbox.replies, "inbox")
 	if inbox.restore then ImportRestore(inbox.restore) end
 	if inbox.map and AzerMindMap then AzerMindMap.Sync(inbox.map) end
 end
@@ -1217,6 +1417,7 @@ AzerMind.ContextCategories = {
 	{"talents", "Talent points and ranks"}, {"professions", "Professions and levels"},
 	{"skills", "Other skills and levels"}, {"spells", "Spells, action bars and hotkeys"},
 	{"quests", "Quests and route progress"}, {"equipment", "Equipment and GearQuest hunts"},
+	{"group", "Group size and type"}, {"reputation", "Faction reputation"},
 }
 function AzerMind.ContextOptions(mode)
 	local selected = type(mode) == "table" and mode or (mode == nil and db.settings.contextFields)
@@ -1225,17 +1426,50 @@ function AzerMind.ContextOptions(mode)
 	for _, field in ipairs(AzerMind.ContextCategories) do
 		local key = field[1]
 		if selected then options[key] = selected[key] == true
-		else options[key] = full or key == "game" or key == "character" or key == "zone" end
+		elseif key == "reputation" then options[key] = full and (mode == "full" or db.settings.shareReputationInFull == true)
+		else options[key] = (full and (key ~= "group" or mode == "full" or db.settings.shareGroupInFull == true)) or key == "game" or key == "character" or key == "zone" end
 	end
 	return options
 end
 function AzerMind.ContextSettings()
 	return AzerMind.ContextOptions(), db.settings.context
 end
+function AzerMind.ContextPolicyChanged(restricted)
+	-- Only interrupt uploads that may contain the now-private permission set.
+	-- Acknowledged jobs can finish. Their tools are bound to the old policy.
+	for id, rec in pairs(run.outbound) do
+		if rec.hello then run.outbound[id] = nil
+		elseif restricted and not rec.acked and rec.text and rec.text ~= "" and not (rec.settings or rec.catalogRefresh or rec.cancel or rec.forget) then
+			run.outbound[id] = nil
+			for _, chat in ipairs(db.chats) do
+				if chat.pendingId == id then
+					BenchEvent(id, chat.id, "cancel")
+					chat.pendingId, chat.progress = nil, nil
+					if not chat.draft or chat.draft == "" then chat.draft = AzerMind.WithoutObservations(rec.text) end
+					AddHistory(chat,"system","Sharing changed before delivery was confirmed. Send your draft again with the updated settings.")
+				end
+			end
+			if db.outbox and db.outbox.id == id then db.outbox = nil end
+		end
+	end
+	if restricted and db.outbox and type(db.outbox.text) == "string" then
+		db.outbox.ctx, db.outbox.newSession = "", true
+		db.outbox.text = AzerMind.WithoutObservations(db.outbox.text, true)
+	end
+	run.contextSent = nil
+	for _, chat in ipairs(db.chats) do chat.resetNext = true end
+	if AzerMind.InvalidateContext then AzerMind.InvalidateContext() end
+	if restricted then RefreshStrip() end
+	if AzerMind.IsConnected() or run.contextSchema then AzerMind.SayHello("policy") end
+end
+
 function AzerMind.InventoryContextMode(mode)
 	if mode == "off" or mode == "summary" or mode == "full" then
-		db.settings.inventoryContextMode = mode
-		run.contextSent = nil
+		if mode ~= db.settings.inventoryContextMode then
+			local restricted = mode == "off" or db.settings.inventoryContextMode == "full"
+			db.settings.inventoryContextMode = mode
+			AzerMind.ContextPolicyChanged(restricted)
+		end
 	end
 	return db.settings.inventoryContextMode or "off"
 end
@@ -1244,28 +1478,88 @@ function AzerMind.ReplySound(value)
     if value~=nil and allowed[value] then db.settings.replySound=value end
     return db.settings.replySound==nil and 3081 or db.settings.replySound
 end
-function AzerMind.SaveContextSettings(options, enabled)
-	db.settings.contextFields = AzerMind.ContextOptions(options)
+function AzerMind.SaveContextSettings(options, enabled, inventoryMode)
+	local old, wasEnabled = AzerMind.ContextSettings()
+	local fields = AzerMind.ContextOptions(options)
+	local restricted = wasEnabled and not enabled
+	if wasEnabled then
+		for key, allowed in pairs(old) do if allowed and not fields[key] then restricted = true end end
+		local previous = db.settings.inventoryContextMode
+		if inventoryMode and inventoryMode ~= previous and (previous == "full" or inventoryMode == "off") then restricted = true end
+	end
+	if inventoryMode == "off" or inventoryMode == "summary" or inventoryMode == "full" then
+		db.settings.inventoryContextMode = inventoryMode
+	end
+	db.settings.contextFields = fields
 	db.settings.contextMode = "custom"
 	db.settings.context = enabled == true
-	run.contextSent = nil
+	AzerMind.ContextPolicyChanged(restricted)
 	AzerMind.Render()
 end
-function AzerMind.GameContext(mode, inventoryOverride)
+function AzerMind.GameContext(mode, inventoryOverride, sections, schema)
 	local options = AzerMind.ContextOptions(mode)
+	local inventoryMode = inventoryOverride or db.settings.inventoryContextMode or "off"
 	local full = options.identity
 	local lines = {}
-	local version, build, _, toc = Try(GetBuildInfo)
-	toc = tonumber(toc)
-	local game = "World of Warcraft"
-	if toc and toc >= 16000 and toc < 20000 then game = "World of Warcraft: Forever" end
-	local client = ""
-	if version then
-		client = " (client " .. tostring(version) .. (build and ("." .. tostring(build)) or "") .. (toc and (", interface " .. toc) or "") .. ")"
+	local function Add(key, value)
+		if type(value) ~= "string" or value == "" then return end
+		lines[#lines+1] = value
+		if sections then
+			value = value:gsub("[%z\30\31]", " ")
+			sections[key] = sections[key] and (sections[key] .. "\n" .. value) or value
+		end
 	end
-	if options.game then table.insert(lines, "Game: " .. game .. client) end
+	if schema == 2 and sections then
+		local function Collected(key, value, incomplete)
+			if incomplete then
+				sections._incomplete = sections._incomplete or {}
+				sections._incomplete[key] = true
+			else
+				Add(key, value)
+			end
+		end
+		if options.equipment then
+			Collected("equipment", AzerMind.EquippedSlotContext())
+			options.equipment = false
+		end
+		if inventoryMode ~= "off" then
+			Collected("inventory", AzerMind.BagSlotContext(inventoryMode))
+			inventoryMode = "off"
+		end
+		if options.quests then
+			local active, partial = AzerMind.ActiveQuestContext()
+			Collected("quests", active, partial)
+			if not partial then Add("quests", CompletedQuestContext()) end
+			options.quests = false
+		end
+		if options.progress then
+			local copper = Try(GetMoney)
+			local xp, maximum = Try(UnitXP, "player"), Try(UnitXPMax, "player")
+			local money = type(copper) == "number" and ("Money (copper): " .. copper) or "Money unavailable."
+			local experience = type(xp) == "number" and type(maximum) == "number" and ("XP: " .. xp .. "/" .. maximum) or "XP unavailable."
+			Add("progress", money .. "\n" .. experience)
+			options.progress = false
+		end
+	end
+	if options.game then
+		local version, build, _, toc = Try(GetBuildInfo)
+		toc = tonumber(toc)
+		local game = "World of Warcraft"
+		if toc and toc >= 16000 and toc < 20000 then game = "World of Warcraft: Forever" end
+		local client = ""
+		if version then
+			client = " (client " .. tostring(version) .. (build and ("." .. tostring(build)) or "") .. (toc and (", interface " .. toc) or "") .. ")"
+		end
+		Add("game", "Game: " .. game .. client)
+	end
 
-	local name = Try(UnitName, "player")
+	if options.group and type(GetNumGroupMembers) == "function" then
+		local count = Try(GetNumGroupMembers)
+		if type(count) == "number" then
+			Add("group", count <= 0 and "Group: solo" or ("Group: " .. (Try(IsInRaid) and "raid" or "party") .. " of " .. count))
+		end
+	end
+	local name = options.character and Try(UnitName, "player")
 	if name and options.character then
 		local realm = full and Try(GetRealmName)
 		local level = Try(UnitLevel, "player")
@@ -1281,13 +1575,13 @@ function AzerMind.GameContext(mode, inventoryOverride)
 		if #desc > 0 then who = who .. ", " .. table.concat(desc, " ") end
 		if faction then who = who .. " (" .. tostring(faction) .. ")" end
 		if guild then who = who .. ", guild <" .. tostring(guild) .. ">" end
-		table.insert(lines, who)
+		Add("character", who)
 	end
 
-	local zone = Try(GetZoneText)
-	local sub = Try(GetSubZoneText)
+	local zone = (options.zone or options.position) and Try(GetZoneText)
+	local sub = options.zone and Try(GetSubZoneText)
 	if options.zone and zone and zone ~= "" then
-		table.insert(lines, "Location: " .. zone .. ((sub and sub ~= "" and sub ~= zone) and (" - " .. sub) or ""))
+		Add("zone", "Location: " .. zone .. ((sub and sub ~= "" and sub ~= zone) and (" - " .. sub) or ""))
 	end
 
 
@@ -1308,7 +1602,7 @@ function AzerMind.GameContext(mode, inventoryOverride)
 	end
 	if x and y and (x > 0 or y > 0) then
 		local where = (mapName and mapName ~= zone) and (" on " .. mapName) or ""
-		table.insert(lines, string.format("Position: %.1f, %.1f%s%s", x * 100, y * 100, where, mapId and (" (map " .. mapId .. ")") or ""))
+		Add("position", string.format("Position: %.1f, %.1f%s%s", x * 100, y * 100, where, mapId and (" (map " .. mapId .. ")") or ""))
 	end
 
 	end -- position
@@ -1320,7 +1614,7 @@ function AzerMind.GameContext(mode, inventoryOverride)
 	if type(xp) == "number" and type(xpMax) == "number" and xpMax > 0 then
 		table.insert(progress, "XP: " .. xp .. "/" .. xpMax)
 	end
-	if #progress > 0 then table.insert(lines, table.concat(progress, "; ")) end
+	if #progress > 0 then Add("progress", table.concat(progress, "; ")) end
 
 	end -- progress
 	if options.quests then
@@ -1344,11 +1638,11 @@ function AzerMind.GameContext(mode, inventoryOverride)
 			end
 		end
 	end
-	if #quests > 0 then table.insert(lines, "Quest log (id, * = ready to turn in): " .. table.concat(quests, ","))
-	else table.insert(lines, "Quest log: empty or unavailable from client API.") end
-	table.insert(lines, CompletedQuestContext())
+	if #quests > 0 then Add("quests", "Quest log (id, * = ready to turn in): " .. table.concat(quests, ","))
+	else Add("quests", "Quest log: empty or unavailable from client API.") end
+	Add("quests", CompletedQuestContext())
 	end -- quests
-	if options.talents then table.insert(lines, AzerMind.TalentContext()) end
+	if options.talents then Add("talents", AzerMind.TalentContext()) end
 	if options.professions or options.skills then
 	-- Skill lines under the Professions and Secondary Skills headers.
 	local header, parts, otherSkills = nil, {}, {}
@@ -1362,22 +1656,26 @@ function AzerMind.GameContext(mode, inventoryOverride)
 			table.insert(otherSkills, sk.name .. (sk.rank and (" " .. tostring(sk.rank) .. (sk.maxRank and ("/" .. tostring(sk.maxRank)) or "")) or " (rank unavailable)"))
 		end
 	end
-	if options.professions and #parts > 0 then table.insert(lines, "Professions: " .. table.concat(parts, ", ")) end
-	if options.skills and #otherSkills > 0 then table.insert(lines, "Other skills (current/max, as reported by the client): " .. table.concat(otherSkills, ", ")) end
+	if options.professions and #parts > 0 then Add("professions", "Professions: " .. table.concat(parts, ", ")) end
+	if options.skills and #otherSkills > 0 then Add("skills", "Other skills (current/max, as reported by the client): " .. table.concat(otherSkills, ", ")) end
 	end -- professions / skills
-	if options.spells then table.insert(lines, AzerMind.LearnedSpells()) end
+	if options.reputation and AzerMind.FactionReputationContext then
+		local value = AzerMind.FactionReputationContext(sections ~= nil)
+		if value then Add("reputation", value)
+		elseif not sections then Add("reputation", "Faction reputation unavailable.") end
+	end
+	if options.spells then Add("spells", AzerMind.LearnedSpells()) end
 
 	if options.equipment then
 	local equipment = AzerMind.EquipmentDraft(""):gsub("Equipment snapshot taken at [^\n]+", "Currently equipped items (not bag items).")
-	table.insert(lines, (AzerMind.ExpandLinks(equipment)))
+	Add("equipment", (AzerMind.ExpandLinks(equipment)))
 	end -- equipment
-	-- This is a separate opt-in: "All available" never silently shares bags.
-	local inventoryMode = inventoryOverride or db.settings.inventoryContextMode or "off"
 	if inventoryMode ~= "off" and type(AzerMind.BagContext) == "function" then
 		local bags = AzerMind.BagContext(inventoryMode)
-		if bags ~= "" then table.insert(lines, bags) end
+		if bags ~= "" then Add("inventory", bags) end
 	end
 
+	if sections then return end -- ContextSync budgets complete categories on the wire.
 	local s = table.concat(lines, "\n"):gsub("[\30\31]", " ")
 	-- Drop complete trailing lines instead of cutting a skill or UTF-8 character.
 	local clipped = false
@@ -1392,11 +1690,14 @@ end
 
 function AzerMind.SetContextMode(mode)
 	if mode ~= "basic" and mode ~= "full" then return end
+	local restricted = db.settings.context and mode == "basic"
 	db.settings.contextMode = mode
+	db.settings.inventoryContextMode = mode == "full" and "full" or "off"
+	db.settings.shareGroupInFull = mode == "full"
+	db.settings.shareReputationInFull = mode == "full"
 	db.settings.contextFields = nil
 	db.settings.context = true
-	run.contextSent = nil
-	if ui.contextToggle then ui.contextToggle:SetText("Context: " .. (mode == "full" and "Full" or "Basic")) end
+	AzerMind.ContextPolicyChanged(restricted)
 end
 
 -- Guide references are shared independently of character sharing.
@@ -1420,12 +1721,17 @@ function AzerMind.SaveGuideReferences(text)
 	if #urls > 20 or #table.concat(urls, "\n") > 8000 then
 		return false, "Use up to 20 links and 8000 bytes in total."
 	end
+	local removed = false
+	for _,old in ipairs(db.settings.guideReferences or {}) do if not seen[old] then removed = true end end
 	db.settings.guideReferences = urls
-	run.contextSent = nil
+	AzerMind.ContextPolicyChanged(removed)
 	return true
 end
 
-local function SharedContext()
+local function SharedContext(kind, room, id, evidence)
+	if run.contextSchema and AzerMind.ContextPacket then
+		return AzerMind.ContextPacket(db, id or db.lastSeq + (kind == "request" and 1 or 0), kind, math.min(room or CONTEXT_MAX, CONTEXT_MAX), run.contextSchema, evidence, run.reputationContext)
+	end
 	local ctx = db.settings.context and AzerMind.GameContext() or ""
 	local guides = AzerMind.GuideReferences()
 	if guides ~= "" then
@@ -1439,11 +1745,19 @@ end
 -- The context to put on the next record, or nil when the bridge already has
 -- it (or it wouldn't fit next to this message; it goes with a later one).
 -- "" when the setting is off, so the bridge drops what it had.
-local function ContextToSend(room)
-	local ctx = SharedContext()
-	if ctx == (run.contextSent or "") then return nil end
-	if room and #ctx > room then return nil end
+local function ContextToSend(room, id, evidence)
+	local ctx = SharedContext("request", room, id or db.lastSeq + 1, evidence)
+	if not run.contextSchema and ctx == run.contextSent then return nil end
+	if room and #ctx > room then return "" end
 	return ctx
+end
+
+function AzerMind.RepairContext(id, rec)
+	if rec.acked or rec.repaired or run.contextSchema ~= 2 or not rec.ctx or not rec.ctx:match("^AMCTX2 D ") then return end
+	rec.ctx = SharedContext("repair", 63000 - #rec.text, id, rec.evidence)
+	rec.repaired, rec.sentAt, rec.receiptToken, rec.firstShownAt = true, GetTime(), nil, nil
+	if db.outbox and db.outbox.id == id then db.outbox.ctx = ToHex(rec.ctx) end
+	RefreshStrip()
 end
 
 -- Read a link's tooltip off a hidden GameTooltip, one line per row.
@@ -1531,6 +1845,14 @@ function AzerMind.Send(text, allow)
 		return
 	end
 	if text == "" then return end
+	local cursorIssue = AzerMind.CursorDraftIssue and AzerMind.CursorDraftIssue(text)
+	if cursorIssue then
+		c.draft = text
+		if ui.input then ui.input:SetText(text) end
+		run.sendOnConnect = nil
+		print("|cff8fc9df[AzerMind]|r " .. cursorIssue)
+		return
+	end
 	if not AzerMind.IsConnected() then
 		-- Not connected: the message stays in the box and we try to connect;
 		-- CheckConnection sends it the moment the light turns green. If the bridge
@@ -1546,8 +1868,8 @@ function AzerMind.Send(text, allow)
 	local gearContext = Try(AzerMind.GearQuestionContext, text)
 	local actionBarContext = Try(AzerMind.ActionBarQuestionContext, text)
 	local routeContext = Try(AzerMind.RouteQuestionContext, text)
-	local links
-	text, links = AzerMind.ExpandLinks(text)
+	text = AzerMind.ExpandLinks(text)
+	local questionBytes = #text
 	local limit = 48000
 	if type(gearContext) == "string" and gearContext ~= "" then
 		if #text + #gearContext <= limit then text = text .. gearContext
@@ -1576,7 +1898,12 @@ function AzerMind.Send(text, allow)
 		return
 	end
 	-- The game context rides along when the bridge doesn't have this version yet.
-	local ctx = ContextToSend(63000 - #text)
+	local evidence
+	if run.contextSchema == 2 and #text > questionBytes and #text - questionBytes <= CONTEXT_MAX - 512 then
+		evidence = text:sub(questionBytes + 1)
+		text = text:sub(1, questionBytes)
+	end
+	local ctx = ContextToSend(63000 - #text, nil, evidence)
 
 	db.lastSeq = db.lastSeq + 1
 	local id = db.lastSeq
@@ -1593,6 +1920,8 @@ function AzerMind.Send(text, allow)
 		table.insert(tokens, "allow=" .. table.concat(allow, ","))
 		allowHex = ToHex(table.concat(allow, US))
 	end
+	local measure = AzerMind.Bench and AzerMind.Bench.active and true or nil
+	if measure then table.insert(tokens, "bench") end
 	local flags = table.concat(tokens, ";")
 	local newSession = c.resetNext and true or nil
 	c.resetNext = nil
@@ -1602,15 +1931,17 @@ function AzerMind.Send(text, allow)
 		chat = c.id,
 		text = ToHex(text),
 		cwd = ToHex(c.cwd),
-		ctx = ctx and ToHex(ctx) or nil,
+		ctx = ctx and ToHex(run.contextSchema == 2 and AzerMind.FullContextForOutbox(id) or ctx) or nil,
 		agent = (c.agent and c.agent ~= "") and c.agent or nil,
 		allow = allowHex,
+		bench = measure,
 		newSession = newSession,
 		model = AzerMind.ChatAISettings(c).model,
 		reasoning = AzerMind.ChatAISettings(c).reasoning,
 		t = time(),
 	}
 	c.pendingId = id
+	if AzerMind.Bench and AzerMind.Bench.active then AzerMind.Bench.Sent(id, c.id, db.settings.mode, #text, #(ctx or "")) end
 	c.draft = nil
 	c.progress = nil
 	AddHistory(c, "user", text, id)
@@ -1626,7 +1957,7 @@ function AzerMind.Send(text, allow)
 	db.settings.shown = true
 
 	if db.settings.mode == "pixel" then
-		run.outbound[id] = { chat = c.id, cwd = c.cwd, flags = flags, name = c.name, text = text, ctx = ctx, sentAt = GetTime() }
+		run.outbound[id] = { chat = c.id, cwd = c.cwd, flags = flags, name = c.name, text = text, ctx = ctx, evidence = evidence, sentAt = GetTime() }
 		run.sentAt = GetTime()
 		run.polls = 0
 		StartActivity(c, id)
@@ -1662,17 +1993,23 @@ end
 -- Hello: a record with no text that just announces our session token. The bridge
 -- acks it, offers a restore if our saved data is fresh, and refreshes the slots,
 -- so the status light and any lost chats come back before the first message.
--- The game context always rides on it (empty when turned off), so the bridge's
--- copy is brought in line at every login and Connect.
-function AzerMind.SayHello()
+-- A v2 recovery outbox already carries the character snapshot. Its startup
+-- hello only needs to request connection metadata and chat restoration.
+function AzerMind.SayHello(kind)
 	if db.settings.mode ~= "pixel" then return end
 	local now = GetTime()
-	if run.lastHelloAt and now - run.lastHelloAt < 60 then return end
-	run.lastHelloAt = now
-	db.lastSeq = db.lastSeq + 1
+	if kind == "event" and not run.contextSchema then return end
+	if kind ~= "event" and kind ~= "policy" and run.lastHelloAt and now - run.lastHelloAt < 60 then return end
 	local c = ActiveChat()
-	local ctx = SharedContext()
-	run.outbound[db.lastSeq] = { chat = c and c.id or "", cwd = c and c.cwd or "", flags = "h", name = c and c.name or "", text = "", ctx = ctx, sentAt = now, hello = true }
+	local ctx
+	if kind ~= "resume" or run.contextSchema ~= 2 then
+		ctx = SharedContext(kind == "event" and "event" or "hello", nil, db.lastSeq + 1)
+		if not ctx then return end
+	end
+	db.lastSeq = db.lastSeq + 1
+	if kind ~= "event" then run.lastHelloAt = now end
+	run.outbound[db.lastSeq] = { chat = c and c.id or "", cwd = c and c.cwd or "", flags = "h", name = c and c.name or "", text = "", ctx = ctx, sentAt = now, hello = true, contextEvent = kind == "event" or kind == "policy", policy = kind == "policy" and run.contextSchema == 2 }
+	if kind == "event" then RefreshStrip(); return end
 	run.helloPoll = { startedAt = now, index = 1 }
 	-- Deletions the bridge never confirmed ride along with the hello.
 	for id in pairs(db.forget) do SendForget(id) end
@@ -1700,7 +2037,9 @@ function AzerMind.Resend()
 		end
 	end
 	if not text then return end
-	run.outbound[c.pendingId] = { chat = c.id, cwd = c.cwd, flags = (c.agent and c.agent ~= "") and ("agent=" .. c.agent) or "", name = c.name, text = text, sentAt = GetTime() }
+	text = AzerMind.WithoutObservations(text)
+	BenchEvent(c.pendingId, c.id, "retry")
+	run.outbound[c.pendingId] = { chat = c.id, cwd = c.cwd, flags = (c.agent and c.agent ~= "") and ("agent=" .. c.agent) or "", name = c.name, text = text, ctx = ContextToSend(63000 - #text, c.pendingId), sentAt = GetTime() }
 	do
 		local options = AzerMind.ChatAISettings(c)
 		local rec = run.outbound[c.pendingId]
@@ -1718,6 +2057,7 @@ function AzerMind.CancelPending()
 	local c = ActiveChat()
 	if not c or not c.pendingId then return end
 	local target = c.pendingId
+	BenchEvent(target, c.id, "cancel")
 	run.outbound[target] = nil
 	if run.act then run.act[c.id] = nil end
 	c.pendingId, c.progress = nil, nil
@@ -2024,6 +2364,7 @@ function AzerMind.DeleteChat(id)
 	if id then c, idx = FindChat(id) end
 	if not c then c, idx = ActiveChat() end
 	if not c then return end
+	if c.pendingId then BenchEvent(c.pendingId, c.id, "cancel") end
 	if ui.deletedMessage and ui.deletedMessage.chat==c.id then ui.deletedMessage=nil end
 	ForgetOnBridge(c)
 	if #db.chats == 1 then
@@ -2217,10 +2558,10 @@ end
 function AzerMind.PendingState(chat)
 	local progress = tostring(chat and chat.progress or "")
 	local state = "Thinking"
-	for line in progress:gmatch("[^\n]+") do
-		if line:match("^search:") then state = "Searching the web"
-		elseif line:match("^fetch ") then state = "Reading sources" end
-	end
+	local line = progress:match("([^\n]+)\n*$") or ""
+	if line:match("^search:") then state = "Searching the web"
+	elseif line:match("^fetch ") then state = "Reading sources"
+	elseif AzerMind.ToolActivityLabel then state = AzerMind.ToolActivityLabel(line) or state end
 	local rec = chat and run.outbound[chat.pendingId]
 	if progress == "" and rec and not rec.acked then state = "Sending message" end
 	return state
@@ -2279,8 +2620,8 @@ function AzerMind.UpdateStatus()
 	else
 		s = "Ready"
 	end
-	if c and c.pendingId then s = AzerMind.PendingState(c) .. "..." end
 	local statusLabel=s
+	if c and c.pendingId then statusLabel = AzerMind.PendingState(c) .. "..." end
 	if not (c and c.pendingId) and not AzerMind.IsConnected() then
 		statusLabel=run.connectingAt and "Bridge connecting" or (AzerMind.BridgeState()=="stale" and "Bridge stale" or "Bridge offline")
 	end
@@ -2417,13 +2758,13 @@ local function GetBubble(i)
 	end
 	b.copy = Action("Copy", function(self)
 		local message = self:GetParent()
-		AzerMind.ShowCopy(message.copyText)
+		AzerMind.CopyText(message.copyText, "Chat message", message)
 	end)
 	b.resend = Action("Resend", function()
 		local chat = ActiveChat()
 		if not chat or chat.id~=b.chatId or b.role ~= "user" or not b.entry then return end
 		if chat.pendingId then if chat.pendingId == b.messageId then AzerMind.Resend() end; return end
-		AzerMind.Send(b.entry.text)
+		AzerMind.Send(AzerMind.WithoutObservations(b.entry.text))
 	end)
 	b.delete = Action("Delete", function()
 		if b.entry then AzerMind.DeleteMessage(b.chatId,b.entry) end
@@ -2448,7 +2789,7 @@ local function GetBubble(i)
 		b.body:ClearAllPoints(); b.body:SetPoint("TOPLEFT",b,"TOPLEFT",14,-54)
 		b.when:ClearAllPoints(); b.when:SetPoint("TOPLEFT",b.who,"BOTTOMLEFT",0,-3)
 		AzerMindTheme.Type(b.when,"timestamp"); b.when:SetJustifyH("LEFT")
-		b.attachment=AzerMindTheme.Button(b,"",200,32,function(self) AzerMind.ShowCopy(self.snapshot) end)
+		b.attachment=AzerMindTheme.Button(b,"",200,32,function(self) AzerMind.ShowCopy(self.snapshot, "Inventory snapshot", b) end)
 		b.attachment.paper=true; AzerMindTheme.Selected(b.attachment,false)
 		b.attachment:SetPoint("TOPLEFT",b,"TOPLEFT",14,-54)
 		b.attachment.icon=b.attachment:CreateTexture(nil,"ARTWORK"); b.attachment.icon:SetSize(24,24)
@@ -2467,7 +2808,7 @@ local function GetBubble(i)
 		self.resend:SetShown(self.canResend)
 		self.delete:SetShown(self.canCopy)
 	end)
-	-- FontStrings can't be selected, so a click opens the message in the copy box.
+	-- Allow clicks on the links rendered in this message.
 	b:EnableMouse(true)
 	if AzerMind.SetupLinks then AzerMind.SetupLinks(b) end
 	ui.bubbles[i] = b
@@ -2475,7 +2816,6 @@ local function GetBubble(i)
 end
 
 function AzerMind.Render()
-	if ui.contextToggle then ui.contextToggle:SetText("Context: " .. (not db.settings.context and "Off" or db.settings.contextMode == "full" and "Full" or db.settings.contextMode == "custom" and "Custom" or "Basic")) end
 	local c = ActiveChat()
 	if ui.undoDelete then ui.undoDelete:SetShown(c and ui.deletedMessage and ui.deletedMessage.chat==c.id or false)
         if ui.listScroll then
@@ -2648,11 +2988,14 @@ function AzerMind.Render()
 	AzerMind.RenderChatList()
 end
 
--- Copy box (/azermind copy): a selectable EditBox with the last reply pre-highlighted for Ctrl+C.
-function AzerMind.ShowCopy(text)
+function AzerMind.CopyText(text, title, owner)
+	AzerMind.ShowCopy(text, title, owner, true)
+end
+
+function AzerMind.ShowCopy(text, title, owner, selectText)
 	if not ui.copy then
 		local cf = CreateFrame("Frame", "AzerMindCopy", UIParent, "BackdropTemplate")
-		cf:SetSize(560, 320)
+		cf:SetSize(620, 340)
 		cf:SetPoint("CENTER")
 		cf:SetFrameStrata("FULLSCREEN_DIALOG")
 		cf:SetMovable(true)
@@ -2663,38 +3006,76 @@ function AzerMind.ShowCopy(text)
 		cf:SetScript("OnDragStop", cf.StopMovingOrSizing)
 		cf:SetBackdrop(BACKDROP)
 		cf:SetBackdropColor(0.055, 0.049, 0.039, 1)
-		if AzerMindTheme then AzerMindTheme.Glow(cf, 0.20); AzerMindTheme.FitDialog(cf) end
 		cf:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+		if AzerMindTheme then
+			AzerMindTheme.Panel(cf, "frame-window", 24)
+			AzerMindTheme.Material(cf, "leather")
+			AzerMindTheme.FitDialog(cf)
+		end
 		tinsert(UISpecialFrames, "AzerMindCopy")
 
 		local t = cf:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		t:SetPoint("TOPLEFT", cf, "TOPLEFT", 14, -12)
-		t:SetText("Text is selected - press Ctrl+C, then Esc")
+		t:SetPoint("TOPLEFT", cf, "TOPLEFT", 22, -15)
+		if AzerMindTheme then AzerMindTheme.Type(t, "title") end
+		ui.copyTitle = t
 
 		local x = AzerMindTheme and AzerMindTheme.Button(cf,"x",24,24,nil) or CreateFrame("Button", nil, cf, "UIPanelCloseButton")
-		x:SetPoint("TOPRIGHT", cf, "TOPRIGHT", -4, -4)
+		x:SetPoint("TOPRIGHT", cf, "TOPRIGHT", -12, -10)
+		x:SetScript("OnClick", function() cf:Hide() end)
+		cf.closeButton = x
 
-		local sc = CreateFrame("ScrollFrame", "AzerMindCopyScroll", cf, "UIPanelScrollFrameTemplate")
-		sc:SetPoint("TOPLEFT", cf, "TOPLEFT", 14, -36)
-		sc:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -32, 14)
+		local field = CreateFrame("Frame", nil, cf, "BackdropTemplate")
+		field:SetPoint("TOPLEFT", cf, "TOPLEFT", 14, -44)
+		field:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -14, 44)
+		if AzerMindTheme then
+			AzerMindTheme.Panel(field, "frame-input", 12)
+			AzerMindTheme.Material(field, "parchment")
+		end
+
+		local sc = CreateFrame("ScrollFrame", "AzerMindCopyScroll", field, "UIPanelScrollFrameTemplate")
+		sc:SetPoint("TOPLEFT", field, "TOPLEFT", 14, -10)
+		sc:SetPoint("BOTTOMRIGHT", field, "BOTTOMRIGHT", -32, 10)
+		if AzerMindTheme then AzerMindTheme.Scrollbar(sc) end
 		local eb = CreateFrame("EditBox", "AzerMindCopyBox", sc)
 		eb:SetMultiLine(true)
 		eb:SetAutoFocus(false)
 		eb:SetFontObject(ChatFontNormal)
-		if AzerMindTheme then AzerMindTheme.Type(eb, "body") end
+		if AzerMindTheme then AzerMindTheme.Type(eb, "paperBody"); AzerMindTheme.PaperFont(eb) end
 		eb:SetMaxLetters(0)
-		eb:SetSize(500, 260)
+		eb:SetSize(546, 42)
 		eb:SetScript("OnEscapePressed", function() cf:Hide() end)
 		sc:SetScrollChild(eb)
 		sc:HookScript("OnSizeChanged", function(self, w) eb:SetWidth(w) end)
+		local hint = cf:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		hint:SetPoint("BOTTOMLEFT", cf, "BOTTOMLEFT", 22, 18)
+		ui.copyHint = hint
+		local actionLabel = "Select all"
+		local action = AzerMindTheme and AzerMindTheme.Button(cf, actionLabel, 100, 24) or CreateFrame("Button", nil, cf, "UIPanelButtonTemplate")
+		action:SetText(actionLabel)
+		action:SetSize(100, 24)
+		action:SetScript("OnClick", function()
+			eb:SetFocus()
+			eb:HighlightText()
+		end)
+		action:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -16, 10)
 		ui.copy, ui.copyBox = cf, eb
 		cf:SetScript("OnHide",function() eb:ClearFocus() end)
 	end
+	ui.copyTitle:SetText(title or "Copy text")
+	text = text or ""
+	local _, breaks = text:gsub("\n", "")
+	local rows = math.max(2, breaks + 1, math.ceil(#text / 65))
+	ui.copy:SetHeight(math.min(420, 130 + 22 * rows))
 	ui.copyBox:SetText(text)
-	ui.copy:SetFrameLevel((ui.frame and ui.frame:GetFrameLevel() or 1)+240)
+	local baseLevel = (ui.frame and ui.frame:GetFrameLevel() or 1) + 240
+	ui.copy:SetFrameLevel(math.max(baseLevel, owner and owner:GetFrameLevel() + 20 or 0))
+	local shortcut = IsMacClient and IsMacClient() and "Command+C" or "Ctrl+C"
+	ui.copyHint:SetText(selectText and ("Press " .. shortcut .. " to copy") or ("Select text and press " .. shortcut))
 	ui.copy:Show()
 	ui.copyBox:SetFocus()
-	ui.copyBox:HighlightText()
+	ui.copyBox:SetCursorPosition(0)
+	if selectText then ui.copyBox:HighlightText() else ui.copyBox:HighlightText(0, 0) end
+	AzerMindCopyScroll:SetVerticalScroll(0)
 end
 
 function AzerMind.RenderChatList()
@@ -3101,6 +3482,7 @@ local function BuildUI()
 	status:SetWordWrap(false)
 	status:SetJustifyH("LEFT")
 	ui.status = status
+	if AzerMind.SessionXP then AzerMind.SessionXP.Attach(f, PANEL_W + 40) end
 	local latencyIcon=CreateFrame("Frame","AzerMindLatencyIcon",f)
 	latencyIcon:SetSize(12,12); latencyIcon:SetPoint("TOPLEFT",f,"TOPLEFT",110,-70)
 	for i=0,2 do
@@ -3241,6 +3623,10 @@ local function BuildUI()
 	end)
 	local codexItem = MenuItem("AI settings...", 5, AzerMind.CodexPrompt)
 	MenuItem("Delete conversation...",7,AzerMind.ConfirmDelete)
+	MenuItem("Find in history...",8,function(id)
+		local chat = FindChat(id)
+		if chat and AzerMind.SearchChatHistory then AzerMind.SearchChatHistory(chat) end
+	end)
 	MenuItem("Reset AI session",6,function(id)
 		local chat=FindChat(id)
 		if not chat then return end
@@ -3270,7 +3656,7 @@ local function BuildUI()
 		end
 		menu.chatId = chatId
 		codexItem:Show()
-		menu:SetSize(180, 8 * 24 + 12)
+		menu:SetSize(180, 9 * 24 + 12)
 		menu.owner = anchor
 		menu.away = 0
 		menu.title:SetText(Display(c.name))
@@ -3460,7 +3846,7 @@ local function BuildUI()
 	end)
 	inputBg:SetScript("OnMouseDown", function() input:SetFocus() end)
 	if AzerMindTheme and AzerMindTheme.grimoire then
-		inputBg.placeholder=AzerMindTheme.Label(inputBg,"Write your message...",14,-12)
+		inputBg.placeholder=AzerMindTheme.Label(inputBg,"Write a message or type / to link an item or quest",14,-12)
 		AzerMindTheme.Type(inputBg.placeholder,"paperBody"); AzerMindTheme.PaperFont(inputBg.placeholder,true)
 		inputBg.hint=inputBg:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
 		inputBg.hint:SetPoint("BOTTOMLEFT",inputBg,"BOTTOMLEFT",16,16)
@@ -3480,6 +3866,7 @@ local function BuildUI()
 		UpdateInputPrompt()
 	end
 	ui.input = input
+	if AzerMind.AttachAutocomplete then AzerMind.AttachAutocomplete(input, inputBg) end
 	local equipment = MakeButton(f, "Items", 96, function() if AzerMind.ShowItemPicker then AzerMind.ShowItemPicker() end end)
 	equipment:SetPoint("BOTTOMLEFT", inputBg, "TOPLEFT", 0, 6)
 	equipment:SetScript("OnEnter", function(self)
@@ -3496,36 +3883,23 @@ local function BuildUI()
 		GameTooltip:AddLine("Browse your quest log or the quest database. Select quests to add to your message. Nothing is sent yet.", 0.75, 0.75, 0.75, true); GameTooltip:Show()
 	end)
 	quests:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	ui.contextToggle = MakeButton(f, "Context: " .. (db.settings.contextMode == "full" and "Full" or db.settings.contextMode == "custom" and "Custom" or "Basic"), 172, function()
-		AzerMind.ShowContextSettings()
-	end)
-	ui.contextToggle:SetPoint("LEFT", quests, "RIGHT", 8, 0)
-	ui.contextToggle:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText("Share character context")
-		GameTooltip:AddLine("Choose which character data to share. Applies to future messages in every conversation. Open to customize or preview.", 0.75, 0.75, 0.75, true); GameTooltip:Show()
-	end)
-	ui.contextToggle:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	local instancesButton=MakeButton(f,"Dungeons & Raids",184,function() AzerMind.ShowInstancePicker() end)
 	if AzerMindTheme then
 		AzerMindTheme.IconLabel(equipment,"items"); AzerMindTheme.IconLabel(quests,"quests")
-		AzerMindTheme.IconLabel(instancesButton,"instances"); AzerMindTheme.IconLabel(ui.contextToggle,"character")
+		AzerMindTheme.IconLabel(instancesButton,"instances")
 	end
-	for _,button in ipairs({equipment,quests,instancesButton,ui.contextToggle}) do
+	for _,button in ipairs({equipment,quests,instancesButton}) do
 		button:SetHeight(32); if AzerMindTheme then AzerMindTheme.Type(button.caption,"toolbarLabel") end
 	end
 	local function LayoutComposerActions()
-		local available=f:GetWidth()-PANEL_W-64
-		local buttons={equipment,quests,instancesButton,ui.contextToggle}
+		local buttons={equipment,quests,instancesButton}
 		for _,button in ipairs(buttons) do button:ClearAllPoints() end
 		equipment:SetPoint("BOTTOMLEFT",inputBg,"TOPLEFT",0,6)
 		quests:SetPoint("LEFT",equipment,"RIGHT",8,0)
 		instancesButton:SetPoint("LEFT",quests,"RIGHT",8,0)
-		local twoRows=available<584
-		if twoRows then ui.contextToggle:SetPoint("BOTTOMLEFT",equipment,"TOPLEFT",0,6)
-		else ui.contextToggle:SetPoint("LEFT",instancesButton,"RIGHT",12,0) end
 		scroll:ClearAllPoints()
 		scroll:SetPoint("TOPLEFT",panel,"TOPRIGHT",16,-8)
-		scroll:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-62,inputBg:GetHeight()+30+(twoRows and 88 or 54))
+		scroll:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-62,inputBg:GetHeight()+84)
 	end
 	local measure=inputBg:CreateFontString(nil,"BACKGROUND")
 	if AzerMindTheme then AzerMindTheme.Type(measure,"paperBody") else measure:SetFontObject(ChatFontNormal) end
@@ -3764,6 +4138,7 @@ end
 BINDING_HEADER_AZERMIND = "AzerMind"
 BINDING_NAME_AZERMIND_OPEN_CHAT = "Open chat"
 BINDING_NAME_AZERMIND_NEW_CHAT = "New chat"
+BINDING_NAME_AZERMIND_ASK_CURSOR = "Ask AzerMind about the cursor"
 
 function AzerMind.Minimize(mini)
 	if not ui.frame then return end
@@ -3804,7 +4179,10 @@ local HELP = table.concat({
 	"/azermind resend                 show the strip again if the bridge missed it",
 	"/azermind reload                 reload now (also frees the slot pool)",
 	"/azermind cancel                 stop waiting on this chat's reply",
-	"/azermind copy                   open the last reply in a selectable box for Ctrl+C",
+	"/azermind copy                   select the last assistant reply for manual copying",
+	"/azermind cursor                 draft a question about a hovered item, spell, quest or NPC",
+	"/azermind history                find a message in the current chat",
+	"/azermind bench start|status|stop   record manual requests and copy latency and FPS measurements",
 	"/azermind macro undo             undo the last macro the agent's button created or changed",
 	"/azermind bind <key>             hotkey: checks for a reply while waiting, else toggles the window",
 	"/azermind auto on|off            reload-mode only: auto-reload on your next keypress after the interval",
@@ -3833,7 +4211,8 @@ end
 local COMMAND_ARGS = {
 	mini = 0, min = 0, hide = 0, quit = 0, help = 0, clear = 0, delete = 0, reset = 0, copy = 0,
 	cancel = 0, resend = 0, reload = 0, refresh = 0, slots = 0, diag = 0,
-	resetui = 0,
+	resetui = 0, cursor = 0, history = 0,
+	bench = {start=true, stop=true, status=true},
 	context = { [""] = true, on = true, off = true }, ctx = { [""] = true, on = true, off = true },
 	mode = { [""] = true, pixel = true, reload = true },
 	signal = { [""] = true, on = true, off = true }, longchat = { [""] = true, on = true, off = true },
@@ -3845,6 +4224,10 @@ local COMMAND_ARGS = {
 	map = true, -- /azermind map ...: Map.lua (layers, navigator, herb/ore nodes)
 	macro = { undo = true }, -- /azermind macro undo; "/ai macro for my warrior" still goes to the agent
 }
+
+function AzerMind.IsKnownSubcommand(cmd)
+	return COMMAND_ARGS[cmd] ~= nil
+end
 
 local function IsCommand(cmd, rest)
 	local spec = COMMAND_ARGS[cmd]
@@ -3882,6 +4265,12 @@ SlashCmdList["AZERMIND"] = function(msg)
 	end
 	if cmd == "" then
 		AzerMind.Toggle()
+	elseif cmd == "cursor" then
+		AzerMind.AskCursor()
+	elseif cmd == "history" then
+		if c then AzerMind.SearchChatHistory(c) end
+	elseif cmd == "bench" then
+		AzerMind.Bench.Command(rest:lower())
 	elseif cmd == "mini" or cmd == "min" then
 		AzerMind.Minimize(true)
 	elseif cmd == "new" then
@@ -3934,11 +4323,10 @@ SlashCmdList["AZERMIND"] = function(msg)
 	elseif cmd == "context" or cmd == "ctx" then
 		rest = rest:lower()
 		if rest == "on" or rest == "off" then
+			local restricted = s.context and rest == "off"
 			s.context = rest == "on"
 			-- Make sure the next record carries the change, hello throttle or not.
-			run.contextSent = nil
-			run.lastHelloAt = nil
-			if AzerMind.IsConnected() then AzerMind.SayHello() end
+			AzerMind.ContextPolicyChanged(restricted)
 		end
 		local ctx = AzerMind.GameContext()
 		AddHistory(c, "system", (s.context
@@ -3950,6 +4338,7 @@ SlashCmdList["AZERMIND"] = function(msg)
 	elseif cmd == "mode" then
 		if rest == "pixel" or rest == "reload" then
 			s.mode = rest
+			RefreshStrip()
 			AddHistory(c, "system", "mode set to " .. rest)
 		else
 			AddHistory(c, "system", "mode is " .. s.mode .. " (pixel or reload)")
@@ -3977,7 +4366,8 @@ SlashCmdList["AZERMIND"] = function(msg)
 	elseif cmd == "copy" then
 		for i = #c.history, 1, -1 do
 			if c.history[i].role == "assistant" then
-				AzerMind.ShowCopy(c.history[i].text)
+				local reply = c.history[i].text
+				AzerMind.CopyText(AzerMind.CopyMessage and AzerMind.CopyMessage("assistant", reply) or AzerMind.MessageText("assistant", reply), "Last reply", ui.frame)
 				break
 			end
 		end
@@ -4070,7 +4460,15 @@ ev:SetScript("OnEvent", function(self, event, arg1)
 	elseif event == "PLAYER_LOGIN" then
 		if not db then InitDB() end
 		BuildUI()
-		run = { outbound = {} }
+		run = { outbound = {}, loginSeq = db.lastSeq }
+		local priorCharacter = db.contextCharacter
+		if AzerMind.BindContextCharacter then AzerMind.BindContextCharacter(db) end
+		if AzerMind.Bench then AzerMind.Bench.Resume() end
+		local outbox = db.outbox
+		local recovering = outbox and FindChat(outbox.chat)
+		local resumeHello = recovering and recovering.pendingId == outbox.id and outbox.session == db.session
+			and priorCharacter and priorCharacter == db.contextCharacter and type(outbox.ctx) == "string"
+			and outbox.ctx:sub(1, 16) == ToHex("AMCTX2 F")
 		SelfTestSignals()
 		ProcessInbox()
 		if AnyPending() then
@@ -4107,11 +4505,12 @@ ev:SetScript("OnEvent", function(self, event, arg1)
 			-- Window/display changes can settle after their event. Recalibrate even
 			-- a single-frame message while keeping the existing fragment timer.
 			if run.stripShown then UpdateStripScale() end
+			if run.stripProfile == 2 then return end -- The compact pulse advances after its actual display interval.
 			for id, rec in pairs(run.outbound) do
 				if not rec.acked and #RecordFor(id, rec) > STRIP_PAYLOAD then RefreshStrip(); break end
 			end
 		end)
-		C_Timer.After(3, AzerMind.SayHello)
+		C_Timer.After(3, function() AzerMind.SayHello(resumeHello and "resume" or nil) end)
 	elseif event == "UPDATE_MACROS" then
 		-- "Create" / "Update" on the macro buttons follows what exists now.
 		if ui.frame and ui.frame:IsShown() then AzerMind.Render() end

@@ -5,8 +5,6 @@
   const GITHUB = `https://github.com/${REPO}`;
   const API = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
   const fallback = {
-    client: `${GITHUB}/archive/refs/heads/main.zip`,
-    addon: `${GITHUB}/tree/main/addon`,
     changes: `${GITHUB}/blob/main/CHANGELOG.md`,
   };
   const $ = id => document.getElementById(id);
@@ -19,6 +17,7 @@
   let releases = [];
   let fetchStatus = 'loading';
   let activeChannel = 'stable';
+  let requestInFlight = false;
 
   const localDate = value => {
     if (!value) return '';
@@ -29,63 +28,98 @@
     if (!Number.isFinite(n) || n <= 0) return '';
     return n < 1048576 ? `${Math.round(n/1024)} KB` : `${(n/1048576).toLocaleString(locale(),{minimumFractionDigits:1,maximumFractionDigits:1})} MB`;
   };
-  const releaseAsset = (release, type) => {
-    const files = Array.isArray(release.assets) ? release.assets : [];
-    const eligible = files.filter(a => a.browser_download_url && /\.(zip|7z|exe|msi|dmg|tar\.gz)$/i.test(a.name || ''));
-    const patterns = type === 'addon'
-      ? [/addon|interface|forever|wow[_-]?ui|data[_-]?module/i]
-      : [/client|bridge|installer|setup|windows|win64|desktop/i];
-    // Never label an arbitrary release archive as a standalone client installer.
-    return eligible.find(a => patterns.some(re => re.test(a.name || ''))) || null;
-  };
-  const setPackage = (element, labelID, subtitleID, asset, sourceURL, sourceLabel, sourceSubtitle) => {
-    const name = $(labelID);
-    const sub = $(subtitleID);
-    element.href = asset ? asset.browser_download_url : sourceURL;
-    name.textContent = asset ? asset.name : t(sourceLabel);
-    sub.textContent = asset ? `${t('Arquivo de release')} · ${bytes(asset.size)}` : t(sourceSubtitle);
-    element.querySelector('.package-arrow').textContent = asset ? '↓' : '↗';
-  };
+  const downloads = window.AzerMindDownloads;
+  const platformSelect = $('download-platform');
+  const architectureSelect = $('download-architecture');
+  const detectedPlatform = downloads.detectPlatform(navigator);
+  platformSelect.value = detectedPlatform;
+  let platformWasChosen = false;
+  const platformNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
   const releaseList = channel => releases.filter(r => !r.draft && Boolean(r.prerelease) === (channel === 'prerelease'));
-
-  const releaseMessage = (key, version) => {
-    const templates = {
-      'available': {pt:'Pacotes oficiais disponíveis em {ver}.',en:'Official packages available for {ver}.',es:'Paquetes oficiales disponibles para {ver}.'},
-      'partial': {pt:'Release {ver} publicada. Alguns pacotes não foram identificados automaticamente; confira os arquivos oficiais.',en:'Release {ver} published. Some packages could not be identified automatically; check the official files.',es:'Versión {ver} publicada. Algunos paquetes no se pudieron identificar automáticamente; consulta los archivos oficiales.'}
-    };
-    const lang = window.AzerMindI18n?.language || 'pt';
-    return (templates[key][lang] || templates[key].pt).replace('{ver}',version);
-  };
-
-  function renderDownloads() {
-    const release = releaseList(activeChannel)[0];
-    const beta = activeChannel === 'prerelease';
-    const tag = $('release-tag');
-    if (release) {
-      const ver = release.tag_name || release.name || t('Versão publicada');
-      const clientAsset = releaseAsset(release, 'client');
-      const addonAsset = releaseAsset(release, 'addon');
-      $('release-subtitle').textContent = `${ver} · ${localDate(release.published_at) || t('Versão publicada')}`;
-      $('hero-version').textContent = `${ver} · ${beta ? 'Beta' : t('Estável')}`;
-      tag.textContent = beta ? 'Beta' : t('Estável');
-      tag.className = 'tag tag-live';
-      setPackage(client, 'client-label', 'client-subtitle', clientAsset,
-        release.html_url || `${GITHUB}/releases`, 'AzerMind — ver arquivos da release', 'Nenhum instalador de cliente identificado');
-      setPackage(addon, 'addon-label', 'addon-subtitle', addonAsset,
-        release.html_url || `${GITHUB}/releases`, 'Addon — ver arquivos da release', 'Nenhum pacote de addon identificado');
-      notice.textContent = releaseMessage(clientAsset && addonAsset ? 'available' : 'partial',ver);
+  function setLink(element, url) {
+    if (url) {
+      element.href = url;
+      element.removeAttribute('aria-disabled');
+      element.removeAttribute('tabindex');
     } else {
-      tag.textContent = t('Código-fonte');
-      tag.className = 'tag tag-source';
-      $('release-subtitle').textContent = `${t('Versão no repositório')} · v0.5.0`;
-      $('hero-version').textContent = t('Código-fonte disponível');
-      setPackage(client, 'client-label','client-subtitle',null,fallback.client,'AzerMind — código-fonte','Projeto completo · ZIP · Requer Node.js');
-      setPackage(addon, 'addon-label','addon-subtitle',null,fallback.addon,'Addon — WoW Forever','Módulos incluídos no repositório');
-      if (fetchStatus === 'error') notice.textContent = t('Não foi possível consultar as releases agora. Confira os downloads diretamente no GitHub.');
-      else if (beta) notice.textContent = t('Nenhuma release beta publicada neste canal. Você pode acessar o código-fonte ou conferir as versões no GitHub.');
-      else notice.textContent = t('Ainda não há pacotes de release publicados. O código-fonte está disponível no GitHub.');
+      element.removeAttribute('href');
+      element.setAttribute('aria-disabled', 'true');
+      element.setAttribute('tabindex', '-1');
     }
   }
+  function renderDownloads() {
+    const release = releaseList(activeChannel)[0];
+    const platform = platformSelect.value;
+    const armOption = $('arm64-option');
+    if (armOption) armOption.textContent = platform === 'macos' ? 'Apple Silicon (ARM64)' : 'ARM64';
+    const refresh = $('refresh-releases');
+    if (refresh) {
+      refresh.disabled = requestInFlight;
+      refresh.textContent = t(requestInFlight ? 'Consultando versões…' : fetchStatus === 'error' ? 'Tentar novamente' : 'Atualizar versões');
+      refresh.setAttribute('aria-busy', String(requestInFlight));
+    }
+    const architecture = architectureSelect.value;
+    const asset = downloads.selectAsset(release, platform, architecture);
+    const name = platformNames[platform];
+    const version = release?.tag_name || release?.name || '';
+    const curseforge = downloads.curseForgeURL(window.AzerMindDistribution?.curseForgeURL);
+    setLink(addon, curseforge);
+    $('addon-label').textContent = t('Instalar pelo CurseForge');
+    $('addon-subtitle').textContent = t(curseforge ? 'Instalação e atualizações do addon' : 'Link do CurseForge em preparação');
+    $('platform-hint').textContent = t(detectedPlatform && !platformWasChosen ? 'Sistema sugerido pelo navegador. Você pode alterar.' : 'Você pode escolher outro sistema a qualquer momento.');
+    $('release-subtitle').textContent = release ? `${version} · ${localDate(release.published_at)}` : t(fetchStatus === 'loading' ? 'Consultando versões…' : 'Nenhuma versão neste canal');
+    const tag = $('release-tag');
+    tag.textContent = release ? (activeChannel === 'prerelease' ? 'Beta' : t('Estável')) : 'Client';
+    tag.className = asset ? 'tag tag-live' : 'tag tag-source';
+    $('hero-version').textContent = t('Client para Windows, macOS e Linux');
+    $('client-label').textContent = name ? `${t('Baixar para')} ${name}` : t('Baixar AzerMind Client');
+    $('client-subtitle').textContent = asset ? `${asset.name} · ${bytes(asset.size)}` : t(fetchStatus === 'loading' ? 'Consultando versões…' : 'Nenhum pacote compatível publicado para esta seleção.');
+    setLink(client, asset?.browser_download_url);
+    let message;
+    if (fetchStatus === 'loading') message = 'Consultando versões…';
+    else if (fetchStatus === 'error') message = 'Não foi possível consultar as versões. Tente novamente ou veja as releases.';
+    else if (!platform) message = 'Escolha seu sistema para encontrar o Client.';
+    else if (!release) message = 'Ainda não há um Client publicado neste canal.';
+    else if (asset) message = 'Client disponível para a seleção acima.';
+    else if (!architecture) message = 'Escolha o processador. Se houver pacote universal, ele será selecionado automaticamente.';
+    else message = 'Nenhum pacote compatível publicado para esta seleção.';
+    notice.textContent = t(message);
+  }
+  platformSelect.addEventListener('change', () => { platformWasChosen = true; renderDownloads(); });
+  architectureSelect.addEventListener('change', renderDownloads);
+
+  function renderDemo() {
+    const video = $('real-demo');
+    if (!video) return;
+    const config = window.AzerMindDistribution || {};
+    const mediaPath = value => typeof value === 'string' && /^assets\/[a-zA-Z0-9_./-]+\.(?:mp4|webm|vtt)$/.test(value) && !value.includes('..');
+    const ready = config.demoVerified === true && mediaPath(config.demoVideoURL) &&
+      /\.(?:mp4|webm)$/.test(config.demoVideoURL) && ['pt','en','es'].every(lang => mediaPath(config.demoCaptions?.[lang]) && config.demoCaptions[lang].endsWith('.vtt'));
+    $('demo-cta-label').textContent = t(ready ? 'Ver em ação' : 'Conhecer a interface');
+    video.hidden = !ready;
+    const screenshot = video.parentElement.querySelector('img');
+    if (screenshot) screenshot.hidden = Boolean(ready);
+    $('demo-media-kind').textContent = t(ready ? 'Demonstração real com legendas' : 'Captura da interface real');
+    $('demo-status').textContent = t(ready ? 'Demonstração real com legendas' : 'Captura real da interface. A gravação do fluxo completo será adicionada após a validação do Client.');
+    if (ready && !video.getAttribute('src')) {
+      video.src = config.demoVideoURL;
+      for (const lang of ['pt','en','es']) {
+        const track = document.createElement('track');
+        track.kind = 'captions'; track.srclang = lang;
+        track.label = {pt:'Português',en:'English',es:'Español'}[lang];
+        track.src = config.demoCaptions[lang];
+        video.append(track);
+      }
+    }
+    if (ready) for (const track of video.textTracks) track.mode = track.language === window.AzerMindI18n?.language ? 'showing' : 'disabled';
+  }
+  $('real-demo')?.addEventListener('error', () => {
+    const video = $('real-demo'); video.hidden = true;
+    const screenshot = video.parentElement.querySelector('img');
+    if (screenshot) screenshot.hidden = false;
+    $('demo-cta-label').textContent = t('Conhecer a interface');
+    $('demo-status').textContent = t('Vídeo indisponível. Veja a captura real.');
+  });
 
   function renderChangelog() {
     const latest = releases.filter(r => !r.draft)[0];
@@ -105,6 +139,10 @@
   }
 
   async function fetchReleases() {
+    if (requestInFlight) return;
+    requestInFlight = true;
+    fetchStatus = 'loading';
+    renderDownloads();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 7500);
     try {
@@ -118,12 +156,14 @@
       fetchStatus = 'error';
     } finally {
       clearTimeout(timer);
+      requestInFlight = false;
       renderDownloads();
       renderChangelog();
     }
   }
   window.addEventListener('azermind:languagechange',() => {
     renderDownloads();
+    renderDemo();
     renderChangelog();
     // GitHub release notes come from their authors and are not machine translated.
   });
@@ -132,6 +172,9 @@
     switchers.forEach(b => {const on = b === button; b.classList.toggle('active',on); b.setAttribute('aria-pressed',String(on));});
     renderDownloads();
   }));
+  $('refresh-releases')?.addEventListener('click', fetchReleases);
+  renderDownloads();
+  renderDemo();
   fetchReleases();
 
   // User interaction: mobile nav with matching aria-expanded.
@@ -152,20 +195,4 @@
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   }
 
-  // Instantly copy the exact, visible setup instructions. Clipboard fallback for local files.
-  const copy = $('copy-commands');
-  copy.addEventListener('click',async () => {
-    const value = $('install-commands').innerText.trim();
-    try {
-      if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
-      else {
-        const helper=document.createElement('textarea');helper.value=value;helper.style.position='fixed';helper.style.opacity='0';document.body.append(helper);helper.select();
-        const ok=document.execCommand('copy');helper.remove();if(!ok) throw new Error('Clipboard denied');
-      }
-      copy.textContent=t('✓ Copiado!');
-      setTimeout(()=>{copy.textContent=t('⧉ Copiar comandos');},1800);
-    } catch (_) {
-      copy.textContent=t('Selecione e copie abaixo');
-    }
-  });
 })();

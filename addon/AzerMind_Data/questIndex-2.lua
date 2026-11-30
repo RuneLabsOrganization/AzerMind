@@ -199,20 +199,20 @@ AzerMindCatalog.questIndex[1365]={["id"]=1365,["name"]="Khan Dez'hepah",["level"
 AzerMindCatalog.questIndex[1366]={["id"]=1366,["name"]="Centaur Bounty",["level"]=31,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[1367]={["id"]=1367,["name"]="Magram Alliance",["level"]=33,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[1368]={["id"]=1368,["name"]="Gelkis Alliance",["level"]=33,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[1369]={["id"]=1369,["name"]="Broken Tears",["level"]=33,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
-AzerMindCatalog.questIndex[1370]={["id"]=1370,["name"]="Stealing Supplies",["level"]=35,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
-AzerMindCatalog.questIndex[1371]={["id"]=1371,["name"]="Gizmo for Warug",["level"]=35,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
+AzerMindCatalog.questIndex[1369]={["id"]=1369,["name"]="Broken Tears",["level"]=33,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={93,3000}}
+AzerMindCatalog.questIndex[1370]={["id"]=1370,["name"]="Stealing Supplies",["level"]=35,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={92,3000}}
+AzerMindCatalog.questIndex[1371]={["id"]=1371,["name"]="Gizmo for Warug",["level"]=35,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={93,3000}}
 AzerMindCatalog.questIndex[1372]={["id"]=1372,["name"]="Nothing But The Truth",["level"]=42,["zoneID"]=10,["cityIDs"]={},["requiredLevel"]=37,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[1373]={["id"]=1373,["name"]="Ongeku",["level"]=37,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
-AzerMindCatalog.questIndex[1374]={["id"]=1374,["name"]="Khan Jehn",["level"]=37,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
-AzerMindCatalog.questIndex[1375]={["id"]=1375,["name"]="Khan Shaka",["level"]=37,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
-AzerMindCatalog.questIndex[1380]={["id"]=1380,["name"]="Khan Hratha",["level"]=42,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
-AzerMindCatalog.questIndex[1381]={["id"]=1381,["name"]="Khan Hratha",["level"]=42,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30}
+AzerMindCatalog.questIndex[1373]={["id"]=1373,["name"]="Ongeku",["level"]=37,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={92,3000}}
+AzerMindCatalog.questIndex[1374]={["id"]=1374,["name"]="Khan Jehn",["level"]=37,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={92,3000}}
+AzerMindCatalog.questIndex[1375]={["id"]=1375,["name"]="Khan Shaka",["level"]=37,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={93,3000}}
+AzerMindCatalog.questIndex[1380]={["id"]=1380,["name"]="Khan Hratha",["level"]=42,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={92,3000}}
+AzerMindCatalog.questIndex[1381]={["id"]=1381,["name"]="Khan Hratha",["level"]=42,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredMinRep"]={93,3000}}
 AzerMindCatalog.questIndex[1382]={["id"]=1382,["name"]="Strange Alliance",["level"]=35,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[1383]={["id"]=1383,["name"]="Nothing But The Truth",["level"]=42,["zoneID"]=10,["cityIDs"]={},["requiredLevel"]=37,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[1384]={["id"]=1384,["name"]="Raid on the Kolkar",["level"]=32,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[1384]={["id"]=1384,["name"]="Raid on the Kolkar",["level"]=32,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=4294967373,["requiredMinRep"]={92,3000}}
 AzerMindCatalog.questIndex[1385]={["id"]=1385,["name"]="Brutal Politics",["level"]=35,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[1386]={["id"]=1386,["name"]="Assault on the Kolkar",["level"]=32,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[1386]={["id"]=1386,["name"]="Assault on the Kolkar",["level"]=32,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=4294967373,["requiredMinRep"]={93,3000}}
 AzerMindCatalog.questIndex[1387]={["id"]=1387,["name"]="Centaur Bounty",["level"]=31,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=30,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[1388]={["id"]=1388,["name"]="Nothing But The Truth",["level"]=42,["zoneID"]=10,["cityIDs"]={},["requiredLevel"]=37,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[1389]={["id"]=1389,["name"]="Draenethyst Crystals",["level"]=35,["zoneID"]=8,["cityIDs"]={},["requiredLevel"]=30}

@@ -183,7 +183,7 @@ AzerMindCatalog.questIndex[4603]={["id"]=4603,["name"]="More Sparklematic Action
 AzerMindCatalog.questIndex[4604]={["id"]=4604,["name"]="More Sparklematic Action",["level"]=30,["zoneID"]=133,["cityIDs"]={},["requiredLevel"]=25}
 AzerMindCatalog.questIndex[4605]={["id"]=4605,["name"]="The Sparklematic 5200!",["level"]=30,["zoneID"]=133,["cityIDs"]={},["requiredLevel"]=25}
 AzerMindCatalog.questIndex[4606]={["id"]=4606,["name"]="The Sparklematic 5200!",["level"]=30,["zoneID"]=133,["cityIDs"]={},["requiredLevel"]=25}
-AzerMindCatalog.questIndex[4621]={["id"]=4621,["name"]="Avast Ye, Admiral!",["level"]=60,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=55}
+AzerMindCatalog.questIndex[4621]={["id"]=4621,["name"]="Avast Ye, Admiral!",["level"]=60,["zoneID"]=33,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={87,3000},["requiredMaxRep"]={21,-6000}}
 AzerMindCatalog.questIndex[4641]={["id"]=4641,["name"]="Your Place In The World",["level"]=1,["zoneID"]=363,["cityIDs"]={},["requiredLevel"]=1,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[4642]={["id"]=4642,["name"]="Melding of Influences",["level"]=55,["zoneID"]=1497,["cityIDs"]={1497},["requiredLevel"]=48,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[4661]={["id"]=4661,["name"]="Testing for Corruption - Felwood",["level"]=52,["zoneID"]=1497,["cityIDs"]={1497,1537},["requiredLevel"]=48,["requiredRaces"]=8589934770}
@@ -378,7 +378,7 @@ AzerMindCatalog.questIndex[5166]={["id"]=5166,["name"]="Breastplate of the Chrom
 AzerMindCatalog.questIndex[5167]={["id"]=5167,["name"]="Legplates of the Chromatic Defier",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=57}
 AzerMindCatalog.questIndex[5168]={["id"]=5168,["name"]="Heroes of Darrowshire",["level"]=56,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=50}
 AzerMindCatalog.questIndex[5181]={["id"]=5181,["name"]="Villains of Darrowshire",["level"]=57,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=50}
-AzerMindCatalog.questIndex[5201]={["id"]=5201,["name"]="Winterfall Intrusion",["level"]=60,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=58,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[5201]={["id"]=5201,["name"]="Winterfall Intrusion",["level"]=60,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=58,["requiredRaces"]=4294967373,["requiredMinRep"]={589,1500}}
 AzerMindCatalog.questIndex[5202]={["id"]=5202,["name"]="A Strange Red Key",["level"]=55,["zoneID"]=361,["cityIDs"]={},["requiredLevel"]=49}
 AzerMindCatalog.questIndex[5203]={["id"]=5203,["name"]="Rescue From Jaedenar",["level"]=55,["zoneID"]=361,["cityIDs"]={},["requiredLevel"]=49}
 AzerMindCatalog.questIndex[5204]={["id"]=5204,["name"]="Retribution of the Light",["level"]=57,["zoneID"]=361,["cityIDs"]={},["requiredLevel"]=49}
@@ -471,22 +471,22 @@ AzerMindCatalog.questIndex[5482]={["id"]=5482,["name"]="Doom Weed",["level"]=6,[
 AzerMindCatalog.questIndex[5501]={["id"]=5501,["name"]="Bone Collector",["level"]=39,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=33}
 AzerMindCatalog.questIndex[5502]={["id"]=5502,["name"]="A Warden of the Horde",["level"]=60,["zoneID"]=-284,["cityIDs"]={1637},["requiredLevel"]=10,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[5503]={["id"]=5503,["name"]="Argent Dawn Commission",["level"]=55,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=50}
-AzerMindCatalog.questIndex[5504]={["id"]=5504,["name"]="Mantles of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=8589934770}
+AzerMindCatalog.questIndex[5504]={["id"]=5504,["name"]="Mantles of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=8589934770,["requiredMinRep"]={529,21000}}
 AzerMindCatalog.questIndex[5505]={["id"]=5505,["name"]="The Key to Scholomance",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[5507]={["id"]=5507,["name"]="Mantles of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[5507]={["id"]=5507,["name"]="Mantles of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=4294967373,["requiredMinRep"]={529,21000}}
 AzerMindCatalog.questIndex[5508]={["id"]=5508,["name"]="Corruptor's Scourgestones",["level"]=55,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=50}
 AzerMindCatalog.questIndex[5509]={["id"]=5509,["name"]="Invader's Scourgestones",["level"]=55,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=50}
 AzerMindCatalog.questIndex[5510]={["id"]=5510,["name"]="Minion's Scourgestones",["level"]=55,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=50}
 AzerMindCatalog.questIndex[5511]={["id"]=5511,["name"]="The Key to Scholomance",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[5513]={["id"]=5513,["name"]="Mantles of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
+AzerMindCatalog.questIndex[5513]={["id"]=5513,["name"]="Mantles of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,21000}}
 AzerMindCatalog.questIndex[5514]={["id"]=5514,["name"]="Mold Rhymes With...",["level"]=57,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[5515]={["id"]=5515,["name"]="Krastinov's Bag of Horrors",["level"]=60,["zoneID"]=2057,["cityIDs"]={},["requiredLevel"]=55}
-AzerMindCatalog.questIndex[5517]={["id"]=5517,["name"]="Chromatic Mantle of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55}
+AzerMindCatalog.questIndex[5517]={["id"]=5517,["name"]="Chromatic Mantle of the Dawn",["level"]=60,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=55,["requiredMinRep"]={529,42000}}
 AzerMindCatalog.questIndex[5518]={["id"]=5518,["name"]="The Gordok Ogre Suit",["level"]=60,["zoneID"]=2557,["cityIDs"]={},["requiredLevel"]=56}
 AzerMindCatalog.questIndex[5519]={["id"]=5519,["name"]="The Gordok Ogre Suit",["level"]=60,["zoneID"]=2557,["cityIDs"]={},["requiredLevel"]=56}
-AzerMindCatalog.questIndex[5521]={["id"]=5521,["name"]="Chromatic Mantle of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[5521]={["id"]=5521,["name"]="Chromatic Mantle of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=4294967373,["requiredMinRep"]={529,42000}}
 AzerMindCatalog.questIndex[5522]={["id"]=5522,["name"]="Leonid Barthalomew",["level"]=60,["zoneID"]=46,["cityIDs"]={},["requiredLevel"]=57}
-AzerMindCatalog.questIndex[5524]={["id"]=5524,["name"]="Chromatic Mantle of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=8589934770}
+AzerMindCatalog.questIndex[5524]={["id"]=5524,["name"]="Chromatic Mantle of the Dawn",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=55,["requiredRaces"]=8589934770,["requiredMinRep"]={529,42000}}
 AzerMindCatalog.questIndex[5525]={["id"]=5525,["name"]="Free Knot!",["level"]=60,["zoneID"]=2557,["cityIDs"]={},["requiredLevel"]=57}
 AzerMindCatalog.questIndex[5526]={["id"]=5526,["name"]="Shards of the Felvine",["level"]=60,["zoneID"]=493,["cityIDs"]={},["requiredLevel"]=56}
 AzerMindCatalog.questIndex[5527]={["id"]=5527,["name"]="A Reliquary of Purity",["level"]=60,["zoneID"]=493,["cityIDs"]={},["requiredLevel"]=56}
@@ -632,7 +632,7 @@ AzerMindCatalog.questIndex[5942]={["id"]=5942,["name"]="Hidden Treasures",["leve
 AzerMindCatalog.questIndex[5943]={["id"]=5943,["name"]="Gizelton Caravan",["level"]=38,["zoneID"]=405,["cityIDs"]={},["requiredLevel"]=32}
 AzerMindCatalog.questIndex[5944]={["id"]=5944,["name"]="In Dreams",["level"]=60,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=52}
 AzerMindCatalog.questIndex[5961]={["id"]=5961,["name"]="The Champion of the Banshee Queen",["level"]=56,["zoneID"]=1497,["cityIDs"]={1497},["requiredLevel"]=54,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[5981]={["id"]=5981,["name"]="Rampaging Giants",["level"]=60,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=58,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[5981]={["id"]=5981,["name"]="Rampaging Giants",["level"]=60,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=58,["requiredRaces"]=4294967373,["requiredMinRep"]={589,9000}}
 AzerMindCatalog.questIndex[6001]={["id"]=6001,["name"]="Body and Heart",["level"]=10,["zoneID"]=-263,["cityIDs"]={1657},["requiredLevel"]=10,["requiredRaces"]=8,["requiredClasses"]=1024}
 AzerMindCatalog.questIndex[6002]={["id"]=6002,["name"]="Body and Heart",["level"]=10,["zoneID"]=-263,["cityIDs"]={1638},["requiredLevel"]=10,["requiredRaces"]=32,["requiredClasses"]=1024}
 AzerMindCatalog.questIndex[6004]={["id"]=6004,["name"]="Unfinished Business",["level"]=56,["zoneID"]=28,["cityIDs"]={},["requiredLevel"]=50}
@@ -646,8 +646,8 @@ AzerMindCatalog.questIndex[6027]={["id"]=6027,["name"]="Book of the Ancients",["
 AzerMindCatalog.questIndex[6028]={["id"]=6028,["name"]="The Everlook Report",["level"]=52,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=50,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[6029]={["id"]=6029,["name"]="The Everlook Report",["level"]=52,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=50,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[6030]={["id"]=6030,["name"]="Duke Nicholas Zverenhoff",["level"]=52,["zoneID"]=618,["cityIDs"]={},["requiredLevel"]=50}
-AzerMindCatalog.questIndex[6031]={["id"]=6031,["name"]="Runecloth",["level"]=55,["zoneID"]=1769,["cityIDs"]={},["requiredLevel"]=50}
-AzerMindCatalog.questIndex[6032]={["id"]=6032,["name"]="Sacred Cloth",["level"]=55,["zoneID"]=1769,["cityIDs"]={},["requiredLevel"]=50}
+AzerMindCatalog.questIndex[6031]={["id"]=6031,["name"]="Runecloth",["level"]=55,["zoneID"]=1769,["cityIDs"]={},["requiredLevel"]=50,["requiredMinRep"]={576,3000}}
+AzerMindCatalog.questIndex[6032]={["id"]=6032,["name"]="Sacred Cloth",["level"]=55,["zoneID"]=1769,["cityIDs"]={},["requiredLevel"]=50,["requiredMinRep"]={576,3000}}
 AzerMindCatalog.questIndex[6041]={["id"]=6041,["name"]="When Smokey Sings, I Get Violent",["level"]=58,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=54}
 AzerMindCatalog.questIndex[6042]={["id"]=6042,["name"]="Un-Life's Little Annoyances",["level"]=58,["zoneID"]=139,["cityIDs"]={},["requiredLevel"]=54,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[6061]={["id"]=6061,["name"]="Taming the Beast",["level"]=10,["zoneID"]=-261,["cityIDs"]={},["requiredLevel"]=10,["requiredRaces"]=32,["requiredClasses"]=4}
@@ -810,15 +810,15 @@ AzerMindCatalog.questIndex[6627]={["id"]=6627,["name"]="Test of Lore",["level"]=
 AzerMindCatalog.questIndex[6628]={["id"]=6628,["name"]="Test of Lore",["level"]=30,["zoneID"]=400,["cityIDs"]={1497},["requiredLevel"]=25,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[6629]={["id"]=6629,["name"]="Kill Grundig Darkcloud",["level"]=18,["zoneID"]=406,["cityIDs"]={},["requiredLevel"]=12,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[6641]={["id"]=6641,["name"]="Vorsha the Lasher",["level"]=23,["zoneID"]=331,["cityIDs"]={},["requiredLevel"]=20,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[6642]={["id"]=6642,["name"]="Favor Amongst the Brotherhood, Dark Iron Ore",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[6643]={["id"]=6643,["name"]="Favor Amongst the Brotherhood, Fiery Core",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[6644]={["id"]=6644,["name"]="Favor Amongst the Brotherhood, Lava Core",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[6645]={["id"]=6645,["name"]="Favor Amongst the Brotherhood, Core Leather",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60}
-AzerMindCatalog.questIndex[6646]={["id"]=6646,["name"]="Favor Amongst the Brotherhood, Blood of the Mountain",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60}
+AzerMindCatalog.questIndex[6642]={["id"]=6642,["name"]="Favor Amongst the Brotherhood, Dark Iron Ore",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={59,1}}
+AzerMindCatalog.questIndex[6643]={["id"]=6643,["name"]="Favor Amongst the Brotherhood, Fiery Core",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={59,1}}
+AzerMindCatalog.questIndex[6644]={["id"]=6644,["name"]="Favor Amongst the Brotherhood, Lava Core",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={59,1}}
+AzerMindCatalog.questIndex[6645]={["id"]=6645,["name"]="Favor Amongst the Brotherhood, Core Leather",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={59,1}}
+AzerMindCatalog.questIndex[6646]={["id"]=6646,["name"]="Favor Amongst the Brotherhood, Blood of the Mountain",["level"]=60,["zoneID"]=2717,["cityIDs"]={},["requiredLevel"]=60,["requiredMinRep"]={59,1}}
 AzerMindCatalog.questIndex[6661]={["id"]=6661,["name"]="Deeprun Rat Roundup",["level"]=12,["zoneID"]=2257,["cityIDs"]={},["requiredLevel"]=10,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[6662]={["id"]=6662,["name"]="Me Brother, Nipsy",["level"]=12,["zoneID"]=2257,["cityIDs"]={},["requiredLevel"]=10,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[6681]={["id"]=6681,["name"]="The Manor, Ravenholdt",["level"]=24,["zoneID"]=-162,["cityIDs"]={},["requiredLevel"]=24,["requiredClasses"]=8}
-AzerMindCatalog.questIndex[6701]={["id"]=6701,["name"]="Syndicate Emblems",["level"]=60,["zoneID"]=-162,["cityIDs"]={},["requiredLevel"]=24,["requiredClasses"]=8}
+AzerMindCatalog.questIndex[6701]={["id"]=6701,["name"]="Syndicate Emblems",["level"]=60,["zoneID"]=-162,["cityIDs"]={},["requiredLevel"]=24,["requiredClasses"]=8,["requiredMinRep"]={349,0},["requiredMaxRep"]={349,2999}}
 AzerMindCatalog.questIndex[6721]={["id"]=6721,["name"]="The Hunter's Path",["level"]=10,["zoneID"]=1537,["cityIDs"]={1537},["requiredLevel"]=10,["requiredRaces"]=8,["requiredClasses"]=4}
 AzerMindCatalog.questIndex[6722]={["id"]=6722,["name"]="The Hunter's Path",["level"]=10,["zoneID"]=131,["cityIDs"]={},["requiredLevel"]=10,["requiredRaces"]=8,["requiredClasses"]=4}
 AzerMindCatalog.questIndex[6741]={["id"]=6741,["name"]="More Booty!",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
@@ -895,18 +895,18 @@ AzerMindCatalog.questIndex[7123]={["id"]=7123,["name"]="Speak with our Quarterma
 AzerMindCatalog.questIndex[7124]={["id"]=7124,["name"]="Capture a Mine",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[7141]={["id"]=7141,["name"]="The Battle of Alterac",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}
 AzerMindCatalog.questIndex[7142]={["id"]=7142,["name"]="The Battle for Alterac",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[7161]={["id"]=7161,["name"]="Proving Grounds",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[7162]={["id"]=7162,["name"]="Proving Grounds",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[7163]={["id"]=7163,["name"]="Rise and Be Recognized",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[7164]={["id"]=7164,["name"]="Honored Amongst the Clan",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[7165]={["id"]=7165,["name"]="Earned Reverence",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[7166]={["id"]=7166,["name"]="Legendary Heroes",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[7167]={["id"]=7167,["name"]="The Eye of Command",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
-AzerMindCatalog.questIndex[7168]={["id"]=7168,["name"]="Rise and Be Recognized",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[7169]={["id"]=7169,["name"]="Honored Amongst the Guard",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[7170]={["id"]=7170,["name"]="Earned Reverence",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[7171]={["id"]=7171,["name"]="Legendary Heroes",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}
-AzerMindCatalog.questIndex[7172]={["id"]=7172,["name"]="The Eye of Command",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}
+AzerMindCatalog.questIndex[7161]={["id"]=7161,["name"]="Proving Grounds",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770,["requiredMinRep"]={729,0}}
+AzerMindCatalog.questIndex[7162]={["id"]=7162,["name"]="Proving Grounds",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373,["requiredMinRep"]={730,0}}
+AzerMindCatalog.questIndex[7163]={["id"]=7163,["name"]="Rise and Be Recognized",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770,["requiredMinRep"]={729,3000}}
+AzerMindCatalog.questIndex[7164]={["id"]=7164,["name"]="Honored Amongst the Clan",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770,["requiredMinRep"]={729,9000}}
+AzerMindCatalog.questIndex[7165]={["id"]=7165,["name"]="Earned Reverence",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770,["requiredMinRep"]={729,21000}}
+AzerMindCatalog.questIndex[7166]={["id"]=7166,["name"]="Legendary Heroes",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770,["requiredMinRep"]={729,42000}}
+AzerMindCatalog.questIndex[7167]={["id"]=7167,["name"]="The Eye of Command",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770,["requiredMinRep"]={729,42999}}
+AzerMindCatalog.questIndex[7168]={["id"]=7168,["name"]="Rise and Be Recognized",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373,["requiredMinRep"]={730,3000}}
+AzerMindCatalog.questIndex[7169]={["id"]=7169,["name"]="Honored Amongst the Guard",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373,["requiredMinRep"]={730,9000}}
+AzerMindCatalog.questIndex[7170]={["id"]=7170,["name"]="Earned Reverence",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373,["requiredMinRep"]={730,21000}}
+AzerMindCatalog.questIndex[7171]={["id"]=7171,["name"]="Legendary Heroes",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373,["requiredMinRep"]={730,42000}}
+AzerMindCatalog.questIndex[7172]={["id"]=7172,["name"]="The Eye of Command",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373,["requiredMinRep"]={730,42999}}
 AzerMindCatalog.questIndex[7181]={["id"]=7181,["name"]="The Legend of Korrak",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[7201]={["id"]=7201,["name"]="The Last Element",["level"]=54,["zoneID"]=1584,["cityIDs"]={},["requiredLevel"]=48,["requiredRaces"]=8589934770}
 AzerMindCatalog.questIndex[7202]={["id"]=7202,["name"]="Korrak the Bloodrager",["level"]=60,["zoneID"]=2597,["cityIDs"]={},["requiredLevel"]=51,["requiredRaces"]=4294967373}

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "status": "pending",
+  "fingerprint": "ae1b261c55d822d6ab7559d3f7bb7ad0559f885f2770973f4ae2b87d351ce0d1",
+  "source": "wow-client",
+  "reviewer": "",
+  "reviewedAt": "",
+  "clientVersion": "",
+  "limitations": "Screenshots and checklist require a human review in the WoW client; code tests cannot approve appearance.",
+  "captures": [
+    {
+      "width": 900,
+      "height": 600,
+      "state": "disconnected",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 900,
+      "height": 600,
+      "state": "connected",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 900,
+      "height": 600,
+      "state": "responding",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 1180,
+      "height": 830,
+      "state": "disconnected",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 1180,
+      "height": 830,
+      "state": "connected",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 1180,
+      "height": 830,
+      "state": "responding",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 1600,
+      "height": 1000,
+      "state": "disconnected",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 1600,
+      "height": 1000,
+      "state": "connected",
+      "file": "",
+      "sha256": ""
+    },
+    {
+      "width": 1600,
+      "height": 1000,
+      "state": "responding",
+      "file": "",
+      "sha256": ""
+    }
+  ],
+  "interactions": {
+    "copy": false,
+    "resend": false,
+    "delete-and-undo": false,
+    "config": false,
+    "scroll-all-three": false,
+    "resize": false,
+    "minimize-restore": false,
+    "opacity": false,
+    "send-stop": false,
+    "overlap-other-addon": false
+  }
+}

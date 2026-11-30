@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-27",
+  "tests": {
+    "command": "node --test website/scripts/downloads.test.cjs website/scripts/guides.test.cjs",
+    "passed": 12,
+    "failed": 0
+  },
+  "browser": {
+    "languages": [
+      "pt-BR",
+      "en-US",
+      "es-ES"
+    ],
+    "viewport_widths": [
+      360,
+      768,
+      1440
+    ],
+    "horizontal_overflow": false,
+    "clipping": false,
+    "help_disclosure": "passed",
+    "language_round_trip": "passed",
+    "console_errors": []
+  },
+  "not_validated": [
+    "Packaged Client installation on Windows, macOS, Linux",
+    "In-game chat with release packages",
+    "Physical device testing"
+  ],
+  "evidence": [
+    "guides-desktop.jpg",
+    "guides-mobile.jpg",
+    "guide-language-checks.json"
+  ]
+}

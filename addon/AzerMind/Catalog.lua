@@ -162,7 +162,24 @@ function AzerMind.CatalogQuestList()
 	table.sort(cachedQuests,function(a,b) if a.title==b.title then return a.id<b.id end; return a.title<b.title end)
 	return cachedQuests
 end
-function AzerMind.CatalogQuestStatus(q)
+-- The maximum in QuestieDB is an exclusive absolute standing, including negative values.
+local function ReputationRequirement(pair, maximum, personal)
+	if type(pair)~="table" or type(pair[1])~="number" or type(pair[2])~="number" then return end
+	local factionID, threshold = pair[1], pair[2]
+	local observed = personal and AzerMind.ReputationByFactionID and AzerMind.ReputationByFactionID(factionID)
+	local name = observed and observed.name or (AzerMind.QuestReputationFactionNames and AzerMind.QuestReputationFactionNames[factionID])
+	local faction = name and (name.." (#"..factionID..")") or ("Faction #"..factionID)
+	local line = "Reputation: "..faction..(maximum and " below " or " at least ")..threshold.." points"
+	if not personal then return line end
+	if not observed or type(observed.points)~="number" then return line.." (your standing unknown)" end
+	local points = observed.points
+	local blocked = (maximum and points>=threshold) or (not maximum and points<threshold)
+	line = line.." (you: "..points
+	if blocked and not maximum then line = line..", "..(threshold-points).." short" end
+	return line..")", blocked
+end
+
+function AzerMind.CatalogQuestStatus(q, omitPersonalReputation)
 	local api=C_QuestLog or {}
 	local active=Read(api.GetLogIndexForQuestID or GetQuestLogIndexByID,q.id)
 	if type(active)=="number" and active>0 then
@@ -176,17 +193,27 @@ function AzerMind.CatalogQuestStatus(q)
 	local level=Read(UnitLevel,"player")
 	if not AzerMind.CatalogQuestMatchesCharacter(q) then return "Race/class restricted" end
 	if level and q.record.requiredLevel and q.record.requiredLevel>level then return "Level too low" end
+	if not omitPersonalReputation then
+		local _, low = ReputationRequirement(q.record.requiredMinRep, false, true)
+		if low then return "Reputation too low" end
+		local _, high = ReputationRequirement(q.record.requiredMaxRep, true, true)
+		if high then return "Reputation too high" end
+	end
 	return "Availability unknown"
 end
-function AzerMind.CatalogQuestDetails(q)
+function AzerMind.CatalogQuestDetails(q, showPersonalReputation)
 	local db,err=AzerMind.LoadCatalog("QuestDetails"); if not db then return err end
 	local world,worldError=AzerMind.LoadCatalog("World")
 	local record=db.quests[q.id] or q.record
-	local lines={"Catalog quest: "..AzerMind.EntityLink("quest",q.id,q.title).." · "..q.zone.." · "..AzerMind.CatalogQuestStatus(q),
+	local lines={"Catalog quest: "..AzerMind.EntityLink("quest",q.id,q.title).." · "..q.zone.." · "..AzerMind.CatalogQuestStatus(q, not showPersonalReputation),
 		"QuestieDB "..db.manifest.version.." snapshot. Listed requirements may be incomplete; do not assume this quest is available."}
 	if q.cityLabel and q.cityLabel~="" then lines[#lines+1]="Recorded starting cities: "..q.cityLabel end
 	for _,text in ipairs(record.objectivesText or {}) do lines[#lines+1]=AzerMind.PlainText(text) end
 	if record.requiredLevel then lines[#lines+1]="Minimum level: "..record.requiredLevel end
+	local minimum = ReputationRequirement(record.requiredMinRep, false, showPersonalReputation)
+	local maximum = ReputationRequirement(record.requiredMaxRep, true, showPersonalReputation)
+	if minimum then lines[#lines+1]=minimum end
+	if maximum then lines[#lines+1]=maximum end
 	if record.rewardItems then lines[#lines+1]="Known item rewards (may be incomplete): "..Named(record.rewardItems,db.itemIndex or db.items) end
 	for _,field in ipairs({"startedBy","finishedBy"}) do
 		local groups=record[field] or {}; local names={}
@@ -195,7 +222,7 @@ function AzerMind.CatalogQuestDetails(q)
 		end
 		if #names>0 then lines[#lines+1]=(field=="startedBy" and "Starts at: " or "Turn in at: ")..table.concat(names,"; ") end
 	end
-	for _,field in ipairs({"preQuestSingle","preQuestGroup","rewardItems","requiredRaces","requiredClasses","requiredSkill","requiredMinRep","requiredMaxRep","requiredSpell","requiredMaxLevel","exclusiveTo","nextQuestInChain"}) do
+	for _,field in ipairs({"preQuestSingle","preQuestGroup","rewardItems","requiredRaces","requiredClasses","requiredSkill","requiredSpell","requiredMaxLevel","exclusiveTo","nextQuestInChain"}) do
 		local value=record[field]
 		if value then lines[#lines+1]=field..": "..(type(value)=="table" and Ids(value) or tostring(value)) end
 	end
@@ -262,13 +289,13 @@ function AzerMind.QuestMapLocations(id, turnin)
  if #result==0 then return nil,"No reliable mapped coordinates for this quest "..(turnin and "turn-in." or "objective. Try the turn-in option if the quest is complete.") end
  return result,q.name
 end
-function AzerMind.MarkQuestOnMap(id,turnin)
- if not AzerMindMap then AzerMind.ShowCopy("Map support is unavailable."); return end
+function AzerMind.MarkQuestOnMap(id,turnin,owner)
+ if not AzerMindMap then AzerMind.ShowCopy("Map support is unavailable.", "Quest map", owner); return end
  local points,title=AzerMind.QuestMapLocations(id,turnin)
- if not points then AzerMind.ShowCopy(title); return end
+ if not points then AzerMind.ShowCopy(title, "Quest map", owner); return end
  local function Mark(index)
   local ok,err=AzerMindMap.MarkQuest(tonumber(id),title,points[index])
-  if not ok then AzerMind.ShowCopy(err) else AzerMind.HideReferenceDialogs() end
+  if not ok then AzerMind.ShowCopy(err, "Quest map", owner) else AzerMind.HideReferenceDialogs() end
  end
  if #points==1 then Mark(1); return end
  local options={}
@@ -278,23 +305,25 @@ end
 
 -- A single bounded browser for NPCs, item sources, and recorded coordinates.
 local entityBrowser
-function AzerMind.ShowSourceBrowser(kind,id)
+function AzerMind.ShowSourceBrowser(kind,id,owner)
  local db,err=AzerMind.LoadCatalog("World")
- if not db then AzerMind.ShowCopy(err); return end
+ if not db then AzerMind.ShowCopy(err, "Catalog unavailable", owner); return end
  local entries={}; local title="Mobs & NPCs"
  local function Add(entityKind,entityID,role)
   local records=entityKind=="npc" and db.npcs or entityKind=="object" and db.objects or entityKind=="item" and (db.itemIndex or db.items) or db.questIndex or db.quests
   local r=records[entityID]
-  entries[#entries+1]={kind=entityKind,id=entityID,name=r and r.name or (entityKind.." #"..entityID),role=role,record=r}
+  local rate
+  if kind=="item" and role=="Drops from" and AzerMind.AtlasLootDropRate then rate=AzerMind.AtlasLootDropRate(entityID,id) end
+  entries[#entries+1]={kind=entityKind,id=entityID,name=r and r.name or (entityKind.." #"..entityID),role=role,record=r,dropRate=rate}
  end
  if kind=="item" then
-  db,err=AzerMind.LoadCatalog("ItemDetails"); if not db then AzerMind.ShowCopy(err); return end
+  db,err=AzerMind.LoadCatalog("ItemDetails"); if not db then AzerMind.ShowCopy(err, "Item catalog unavailable", owner); return end
   local item=db.items[id]; title=item and item.name or ("Item #"..id)
   for _,spec in ipairs({{"npcDrops","npc","Drops from"},{"vendors","npc","Sold by"},{"objectDrops","object","Found in"},{"questRewards","quest","Quest reward"}}) do
    for _,source in ipairs(item and item[spec[1]] or {}) do Add(spec[2],source,spec[3]) end
   end
  elseif kind=="quest" then
-  db,err=AzerMind.LoadCatalog("QuestDetails"); if not db then AzerMind.ShowCopy(err); return end
+  db,err=AzerMind.LoadCatalog("QuestDetails"); if not db then AzerMind.ShowCopy(err, "Quest catalog unavailable", owner); return end
   local q=db.quests[id]; title=q and q.name or ("Quest #"..id)
   for _,spec in ipairs({{"startedBy","Starts at"},{"finishedBy","Turn in at"},{"objectives","Objective"}}) do
    for group,entityKind in ipairs({"npc","object"}) do
@@ -366,15 +395,15 @@ function AzerMind.ShowSourceBrowser(kind,id)
   for i=1,7 do
    local row=T.Button(p,"",500,40,function() end,"LEFT"); row:SetPoint("TOPLEFT",20,-174-(i-1)*46)
    row:SetScript("OnClick",function(self)
-    if self.entry.kind=="quest" then AzerMind.ShowEntityMenu("quest",self.entry.id,"quest:"..self.entry.id,self.entry.name)
-    else AzerMind.ShowSourceBrowser(self.entry.kind,self.entry.id) end
+    if self.entry.kind=="quest" then AzerMind.ShowEntityMenu("quest",self.entry.id,"quest:"..self.entry.id,self.entry.name,p)
+    else AzerMind.ShowSourceBrowser(self.entry.kind,self.entry.id,p) end
    end)
    row.map=T.Button(p,"Map",64,32,function() ShowLocations(row.entry) end); row.map:SetPoint("TOPLEFT",532,-178-(i-1)*46)
    row.link=T.Button(p,"Add",64,32,function()
     local chat=AzerMind.SettingsState(); if chat then AzerMind.AppendQuestDraft(AzerMind.EntityLink(row.entry.kind,row.entry.id,row.entry.name),chat.id) end
    end); row.link:SetPoint("TOPLEFT",604,-178-(i-1)*46)
    T.Tooltip(row,function() return row.entry.name.." #"..row.entry.id end,function()
-    local r=row.entry.record or {}; return row.entry.role..(r.minLevel and (" | Levels "..r.minLevel.."-"..(r.maxLevel or r.minLevel)) or "").."\n"..(row.entry.zones or "").."\nClick for details. Map lists all recorded coordinates."
+    local r=row.entry.record or {}; return row.entry.role..(r.minLevel and (" | Levels "..r.minLevel.."-"..(r.maxLevel or r.minLevel)) or "").."\n"..(row.entry.zones or "")..(row.entry.dropRate and ("\n"..row.entry.dropRate) or "").."\nClick for details. Map lists all recorded coordinates."
    end)
    p.rows[i]=row
   end
@@ -387,6 +416,8 @@ function AzerMind.ShowSourceBrowser(kind,id)
     for area in pairs(entry.record and entry.record.spawns or {}) do if tostring(area)==p.zoneFilter then zoneMatch=true end end
     if zoneMatch and (p.roleFilter=="all" or p.roleFilter==entry.role) and (entry.name.." "..entry.id.." "..entry.role.." "..entry.zones):lower():find(filter,1,true) then visible[#visible+1]=entry end
    end
+   p.filteredEntries=visible
+   p.copy:SetEnabled(#visible>0)
    local pages=math.max(1,math.ceil(#visible/7)); p.page=math.max(1,math.min(p.page,pages))
    for i,row in ipairs(p.rows) do
     local entry=visible[(p.page-1)*7+i]; row:SetShown(entry~=nil); row.map:SetShown(entry~=nil); row.link:SetShown(entry~=nil)
@@ -396,17 +427,27 @@ function AzerMind.ShowSourceBrowser(kind,id)
   end
   local previous=T.Button(p,"Previous",100,28,function() p.page=p.page-1; p.Refresh() end); previous:SetPoint("TOPLEFT",20,-570)
   local next=T.Button(p,"Next",100,28,function() p.page=p.page+1; p.Refresh() end); next:SetPoint("TOPLEFT",130,-570)
-  local all=T.Button(p,"All NPCs",100,28,function() AzerMind.ShowSourceBrowser() end); all:SetPoint("TOPLEFT",250,-570)
+  local all=T.Button(p,"All NPCs",100,28,function() AzerMind.ShowSourceBrowser(nil,nil,p) end); all:SetPoint("TOPLEFT",250,-570)
   local close=T.Button(p,"Close",100,28,function() p:Hide() end); close:SetPoint("TOPLEFT",580,-570)
-  local copy=T.Button(p,"Copy",90,28,function()
-   local lines={p.title:GetText()}; for _,e in ipairs(p.entries) do lines[#lines+1]=e.name.." #"..e.id.." | "..e.role.." | "..(e.zones or "") end
-   AzerMind.ShowCopy(table.concat(lines,"\n"))
-  end); copy:SetPoint("TOPLEFT",370,-570)
-  local url=T.Button(p,"URL",90,28,function() local e=p.entries[1]; if e then AzerMind.ShowCopy("https://www.wowhead.com/forever/"..e.kind.."="..e.id) end end); url:SetPoint("TOPLEFT",470,-570)
+  p.copy=T.Button(p,"Copy",90,28,function()
+   if #p.filteredEntries==0 then return end
+   local lines={p.title:GetText()}
+   for _,e in ipairs(p.filteredEntries) do lines[#lines+1]=e.name.." #"..e.id.." | "..e.role.." | "..(e.zones or "") end
+   AzerMind.CopyText(table.concat(lines,"\n"), "Catalog sources", p)
+  end); p.copy:SetPoint("TOPLEFT",370,-570)
+  T.Tooltip(p.copy,"Copy catalog results",function() return "Copy all pages matching the current filters." end)
+  p.url=T.Button(p,"Copy URL",90,28,function()
+   if p.entityURL then AzerMind.CopyText(p.entityURL, "Wowhead URL", p) end
+  end); p.url:SetPoint("TOPLEFT",470,-570)
+  T.Tooltip(p.url,"Copy Wowhead URL",function() return p.entityURL or "Open an item, quest, NPC or object to copy its URL." end)
+  if p.url.SetMotionScriptsWhileDisabled then p.url:SetMotionScriptsWhileDisabled(true) end
   p.search:SetScript("OnTextChanged",function() p.page=1; p.Refresh() end)
   p:SetScript("OnHide",function() p.search:ClearFocus(); T.CloseChoiceMenu() end)
  end
- local p=entityBrowser; p.entries=entries; p.page=1; p.zoneFilter="all"; p.roleFilter="all"; p.zone:SetValue("all","All"); p.role:SetValue("all","All"); p.title:SetText(title); p.search:SetText(""); p:Show(); p.Refresh()
+ local p=entityBrowser
+ p.entityURL=kind and id and ("https://www.wowhead.com/forever/"..kind.."="..id) or nil
+ p.url:SetEnabled(p.entityURL~=nil)
+ p.entries=entries; p.page=1; p.zoneFilter="all"; p.roleFilter="all"; p.zone:SetValue("all","All"); p.role:SetValue("all","All"); p.title:SetText(title); p.search:SetText(""); p:Show(); p.Refresh()
 end
 
 function AzerMind.HideReferenceDialogs()

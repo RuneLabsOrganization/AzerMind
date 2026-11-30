@@ -1,6 +1,144 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const boot=require('./helpers/grimoire-vm');
+
+function copyFixture(t) {
+  const vm = boot(t);
+  vm.run(`
+    clipboardCalls=0
+    CopyToClipboard=function() clipboardCalls=clipboardCalls+1; error("restricted") end
+    AzerMind.ShowCopy("initial preview")
+    AzerMindCopy:Hide()
+    AzerMindCopyBox.HighlightText=function(_,start,finish)
+      selection=start==0 and finish==0 and "none" or "all"
+    end
+    function FindButton(frame, label)
+      for _,button in ipairs(frame.children) do
+        if button:GetText()==label and button.scripts.OnClick then
+          return button
+        end
+      end
+      error("Missing button: "..label)
+    end
+    function ClickButton(frame,label)
+      local b=FindButton(frame,label)
+      assert(b:IsEnabled(),label.." disabled")
+      b.scripts.OnClick(b)
+    end
+    function ClosePreview()
+      AzerMindCopy.closeButton.scripts.OnClick(AzerMindCopy.closeButton)
+      assert(not AzerMindCopy:IsShown() and not AzerMindCopyBox:HasFocus())
+    end
+    function AssertManualCopy(expected)
+      assert(AzerMindCopy:IsShown() and AzerMindCopyBox:HasFocus(), "copy dialog not focused")
+      assert(AzerMindCopyBox:GetText()==expected, "incorrect copy text")
+      assert(selection=="all", "text not selected")
+      assert(clipboardCalls==0, "addon called the restricted clipboard API")
+      ClosePreview()
+    end
+  `);
+  return vm;
+}
+
+test('chat copy actions copy the chosen text and inspecting an attachment preserves the clipboard', t => {
+  const vm = copyFixture(t);
+  vm.run(`
+    local attachment="[Items]\\nEquipped: [Ring] ×1\\n[/Items]\\n\\nCompare"
+    AzerMindDB.chats[1].history={{role="user",text=attachment},{role="assistant",text="Use the ring"}}
+    AzerMind.Render()
+    local bubble=AzerMindContent.children[1]
+    bubble.copy.scripts.OnClick(bubble.copy)
+    AssertManualCopy(bubble.copyText)
+    bubble.attachment.scripts.OnClick(bubble.attachment)
+    assert(AzerMindCopy:IsShown() and AzerMindCopyBox:GetText():find("Equipped",1,true))
+    assert(selection=="none" and clipboardCalls==0)
+    ClosePreview()
+    SlashCmdList.AZERMIND("copy")
+    AssertManualCopy("Use the ring")
+  `);
+});
+
+test('catalog and entity menus copy records, entity names and source URLs', t => {
+  const vm = copyFixture(t);
+  vm.run(`
+    local db={npcs={[17]={name="Quest giver"}},items={[279391]={name="Taurajo Headband",npcDrops={17}},[101]={name="No sources"}},quests={}}
+    for id=18,26 do db.npcs[id]={name="Vendor "..id} end
+    AzerMind.LoadCatalog=function() return db end
+    GetCursorPosition=function() return 200,200 end
+    UIParent.GetEffectiveScale=function() return 1 end
+    AzerMind.ShowSourceBrowser()
+    local browser=AzerMindEntityBrowser
+    assert(not FindButton(browser,"Copy URL"):IsEnabled())
+    browser.search:SetText("Vendor")
+    browser.search.scripts.OnTextChanged(browser.search)
+    ClickButton(browser,"Copy")
+    local copied=AzerMindCopyBox:GetText()
+    assert(copied:find("Vendor 18 #18",1,true) and copied:find("Vendor 26 #26",1,true))
+    assert(not copied:find("Quest giver",1,true))
+    AssertManualCopy(copied)
+    AzerMind.ShowSourceBrowser("item",279391)
+    ClickButton(browser,"Copy URL")
+    AssertManualCopy("https://www.wowhead.com/forever/item=279391")
+    AzerMind.ShowSourceBrowser("item",101)
+    assert(not FindButton(browser,"Copy"):IsEnabled())
+    ClickButton(browser,"Copy URL")
+    AssertManualCopy("https://www.wowhead.com/forever/item=101")
+    local function OpenMenu()
+      AzerMind.ShowEntityMenu("item",279391,"item:279391","[Taurajo Headband]")
+    end
+    OpenMenu()
+    ClickButton(AzerMindEntityMenu,"Copy name")
+    AssertManualCopy("Taurajo Headband")
+    OpenMenu()
+    ClickButton(AzerMindEntityMenu,"Copy Wowhead URL")
+    AssertManualCopy("https://www.wowhead.com/forever/item=279391")
+    local frame=CreateFrame("ScrollingMessageFrame",nil,browser)
+    AzerMind.SetupLinks(frame)
+    frame.sources={"Source A","Source B"}
+    frame.scripts.OnHyperlinkClick(frame,"azermindsources:1","","LeftButton")
+    AssertManualCopy("Source A\\nSource B")
+  `);
+});
+
+test('instance details open a manual copy dialog above the panel and a readable preview', t => {
+  const vm = copyFixture(t);
+  vm.run(`
+    local record={id=53,name="Example Dungeon",type="Dungeon",location="Coast",level="20-30",source="Local snapshot",bosses={}}
+    AzerMind.ShowInstanceDetails(record)
+    local panel=AzerMindInstanceDetails
+    local summary=AzerMind.InstanceDetails(record)
+    panel:SetFrameLevel(600)
+    panel.info.scripts.OnClick(panel.info)
+    assert(AzerMindCopyBox:GetText():find("Local snapshot",1,true))
+    assert(AzerMindCopy:GetFrameLevel()>panel:GetFrameLevel())
+    assert(selection=="none" and AzerMindCopyBox:HasFocus())
+    local previewText=AzerMindCopyBox:GetText()
+    ClickButton(AzerMindCopy,"Select all")
+    AssertManualCopy(previewText)
+    panel.copy.scripts.OnClick(panel.copy)
+    assert(AzerMindCopy:GetFrameLevel()>panel:GetFrameLevel())
+    AssertManualCopy(summary)
+    assert(panel:IsShown())
+  `);
+});
+
+test('credits select the text for manual copy and character context opens in reading mode', t => {
+  const vm = copyFixture(t);
+  vm.run(`
+    AzerMind.ShowCreditsSettings()
+    local credits=AzerMindCreditsSettings
+    ClickButton(credits,"Copy credits")
+    AssertManualCopy(credits.creditText)
+    CopyToClipboard=nil
+    ClickButton(credits,"Copy credits")
+    AssertManualCopy(credits.creditText)
+    AzerMind.ShowContextSettings()
+    ClickButton(AzerMindContextSettings,"Preview")
+    assert(AzerMindCopy:IsShown() and selection=="none" and clipboardCalls==0)
+    ClosePreview()
+  `);
+});
+
 test('inventory attachments become inspectable cards while saved context and copy remain intact',t=>{
   const vm=boot(t);
   const original='--- Selected inventory items ---\nInventory snapshot: 2026-11-11 20:21. Only Equipped entries are worn.\nBank: |cffa335ee|Hitem:6265|h[Soul Shard]|h|r ×4 (bank snapshot: yesterday)\n--- End selected inventory items ---\n\nWhat is it for?';

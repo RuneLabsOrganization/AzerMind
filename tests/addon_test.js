@@ -326,7 +326,7 @@ function newVM() {
   };
   const num = (expr) => Number(evaluate(expr));
   run(fs.readFileSync(path.join(__dirname, 'wow_stub.lua'), 'utf8'));
-  for (const f of ['Codec.lua', 'Inbox.lua', 'Theme.lua', 'AzerMind.lua', 'TalentContext.lua', 'ActionBarContext.lua', 'Links.lua', 'Settings.lua', 'Quests.lua', 'Catalog.lua', 'Auction.lua', 'Items.lua', 'InstancesData.lua', 'Instances.lua', 'GearQuestContext.lua', 'JournalContext.lua', 'GearIntelligence.lua', 'RestedXPContext.lua', 'RouteQuestContext.lua', 'RouteContext.lua']) run(fs.readFileSync(path.join(ADDON, f), 'utf8'), 'AzerMind');
+  for (const f of ['Codec.lua', 'Inbox.lua', 'Theme.lua', 'AzerMind.lua', 'ContextSync.lua', 'TalentContext.lua', 'ActionBarContext.lua', 'Links.lua', 'Settings.lua', 'Quests.lua', 'Catalog.lua', 'Auction.lua', 'Items.lua', 'InstancesData.lua', 'Instances.lua', 'GearQuestContext.lua', 'JournalContext.lua', 'GearIntelligence.lua', 'RestedXPContext.lua', 'RouteQuestContext.lua', 'RouteContext.lua']) run(fs.readFileSync(path.join(ADDON, f), 'utf8'), 'AzerMind');
   return { run, evaluate, num };
 }
 
@@ -338,8 +338,10 @@ function decodeStrip(vm) {
     local parts = {}
     for _, t in ipairs(AzerMindStrip.textures) do
       if t.shown and t.color then
-        local c, r = math.floor(t.x / 4), math.floor(-t.y / 4)
-        local v = (t.color[1] >= 0.5 and 4 or 0) + (t.color[2] >= 0.5 and 2 or 0) + (t.color[3] >= 0.5 and 1 or 0)
+        local cell = t:GetWidth()
+        local threshold = cell == 2 and 48/255 or 0.5
+        local c, r = math.floor(t.x / cell), math.floor(-t.y / cell)
+        local v = (t.color[1] >= threshold and 4 or 0) + (t.color[2] >= threshold and 2 or 0) + (t.color[3] >= threshold and 1 or 0)
         parts[#parts + 1] = (r * ${CELLS_PER_ROW} + c) .. ":" .. v
       end
     end
@@ -398,7 +400,10 @@ test('message bubbles hide technical tooltips and clean WoW markup without chang
   assert.equal(vm.evaluate(`AzerMind.PlainText(${JSON.stringify(markup)})`), '[Totemic Clan Ring]');
   assert.equal(vm.evaluate('AzerMind.PlainText("Sell Price: |A:coin-silver:14:14:2:0|a 50")'), 'Sell Price:  50');
   assert.equal(vm.evaluate('AzerMind.MessageText("user", "[Ring]\\n\\n--- Linked from the game ---\\n+3 Intellect")'), '[Ring]');
-  assert.equal(vm.evaluate('AzerMind.MessageText("assistant", "Answer\\n\\nTL;DR:\\nAnswer again")'), 'Answer');
+  assert.equal(vm.evaluate('AzerMind.MessageText("assistant", "Answer\\n\\nTL;DR:\\nAnswer")'), 'Answer');
+  const questReply = '|Hquest:3341:42|h[Bring the End]|h\n\nTL;DR:\nBring the End exige nível 37 para aceitar; o nível da missão é 42.';
+  const rendered = vm.evaluate(`AzerMind.RichMessage("assistant", ${JSON.stringify(questReply)})`);
+  assert.ok(rendered.includes('|Hquest:3341:') && rendered.includes('exige nível 37') && rendered.includes('é 42'));
   assert.equal(vm.evaluate('AzerMind.MessageText("assistant", "TL;DR:\\nOnly answer")'), 'TL;DR:\nOnly answer');
 });
 
@@ -519,6 +524,28 @@ test('explicit entity references become native links without guessing IDs', () =
   assert.ok(vm.evaluate('AzerMind.RichMessage("user", "[Ring]\\n\\n--- Linked from the game ---\\n[Ring] item 5313 (Uncommon)")').includes('|Hitem:5313|h[Ring]|h'));
 });
 
+test('saved native Codex item links survive bubble rendering, hover and left click', () => {
+  const vm = newVM();
+  login(vm);
+  vm.run(`
+    local reply = "|Hitem:279391|h[Taurajo Headband]|h\\nNivel necessario: 18."
+    AzerMindDB.chats[1].history = {{role="assistant",text=reply}}
+    AzerMind.Toggle(true)
+    local bubble
+    for _, b in ipairs(AzerMindContent.children) do if b.copy then bubble=b; break end end
+    local body=bubble.body:GetText()
+    local payload=assert(body:match("|H(item:279391)|h%[Taurajo Headband%]|h"))
+    GameTooltip.SetHyperlink=function(_, link) hovered=link end
+    SetItemRef=function(link, _, button) clicked=link.." "..button end
+    bubble.scripts.OnHyperlinkEnter(bubble, payload)
+    bubble.scripts.OnHyperlinkClick(bubble, payload, body, "LeftButton")
+    assert(hovered==payload and clicked=="item:279391 LeftButton")
+    assert(AzerMind.CopyMessage("assistant",reply):match("^%[Taurajo Headband%]"))
+    assert(not AzerMind.RichMessage("assistant","|Hexec:12|h[Unknown]|h"):find("|H",1,true))
+    assert(not AzerMind.RichMessage("assistant","[Taurajo Headband]"):find("|H",1,true))
+  `);
+});
+
 test('common equipped items use full links while retaining instance modifiers', () => {
   const vm = newVM();
   const payload = 'item:279391:0:0:0:0:0:0:0:23:0:0';
@@ -628,8 +655,144 @@ test('large questions rotate transport fragments while preserving one pending qu
   assert.equal(vm.num('AzerMindStrip:GetHeight()'), Math.ceil(Math.ceil((Buffer.byteLength(frame.text) + 8) * 8 / 3) / 200) * 4);
 });
 
+test('negotiates multipart integrity from the hello slot and falls back on retry', () => {
+  const vm = newVM();
+  login(vm);
+  connect(vm, 'protocol={version=2,fragmentChecksum="adler32"},');
+  vm.run('AzerMind.Send(string.rep("x", 3100))');
+  const assemble = require('../bridge/protocol').createStripAssembler();
+  let record;
+  for (let i = 0; i < 5 && !record; i++) {
+    const frame = decodeStrip(vm);
+    assert.ok(frame.text.startsWith('F2\x1f'));
+    record = assemble(frame.text);
+    vm.run('STUB.now = STUB.now + 0.75; STUB.tickers[2]()');
+  }
+  assert.ok(record.endsWith('x'.repeat(3100)));
+  vm.run('STUB.now = STUB.now + 121; STUB.Tick()');
+  assert.ok(decodeStrip(vm).text.startsWith('F1\x1f'));
+});
+
+test('negotiated compact frames hide during a slow reply, retry after loss, and stop after delivery', () => {
+  const vm = newVM();
+  login(vm);
+  connect(vm, 'protocol={version=2,stripProfile=2},');
+  vm.run('AzerMind.Send("short")');
+  const first = decodeStrip(vm);
+  assert.ok(first.text.endsWith('short'));
+  assert.equal(vm.num('AzerMindStrip.textures[1]:GetWidth()'), 2);
+  assert.ok(vm.num('AzerMindStrip.textures[1].color[1]') < 0.4);
+  vm.run('STUB.now=STUB.now+0.4; STUB.RunTimers()');
+  assert.equal(decodeStrip(vm), null);
+  assert.equal(vm.num('AzerMindDB.chats[1].pendingId'), first.id);
+  vm.run('STUB.now=STUB.now+2; STUB.RunTimers()');
+  assert.deepEqual(decodeStrip(vm), first);
+  nextSlot(vm, `{now=time(),protocol={version=2,stripProfile=2},replies={{id=${first.id},chat=AzerMindDB.chats[1].id,session=AzerMindDB.session,status="done",text="ok"}}}`);
+  vm.run('STUB.now=STUB.now+5; STUB.Tick(); STUB.RunTimers(); STUB.RunTimers()');
+  assert.equal(decodeStrip(vm), null);
+  assert.equal(vm.evaluate('AzerMindDB.chats[1].pendingId'), null);
+});
+
+test('a missed compact fragment is presented again and completes one record', () => {
+  const vm = newVM();
+  login(vm);
+  connect(vm, 'protocol={version=2,stripProfile=2,fragmentChecksum="adler32"},');
+  vm.run('AzerMind.Send(string.rep("x", 3100))');
+  const assemble = require('../bridge/protocol').createStripAssembler();
+  const parts = [];
+  let record;
+  for (let i = 0; i < 6 && !record; i++) {
+    const frame = decodeStrip(vm);
+    parts.push(Number(frame.text.split('\x1f')[3].split('/')[0]));
+    if (i !== 1) record = assemble(frame.text);
+    vm.run('STUB.now=STUB.now+0.4; STUB.RunTimers()');
+    assert.equal(decodeStrip(vm), null);
+    vm.run('STUB.now=STUB.now+2; STUB.RunTimers()');
+  }
+  assert.deepEqual(parts, [1, 2, 3, 1, 2]);
+  assert.ok(record.endsWith('x'.repeat(3100)));
+});
+
+test('switching to reload stops a pending compact pulse and keeps the fallback outbox', () => {
+  const vm = newVM();
+  login(vm);
+  connect(vm, 'protocol={version=2,stripProfile=2},');
+  vm.run('AzerMind.Send("pending"); SlashCmdList.AZERMIND("mode reload")');
+  assert.equal(decodeStrip(vm), null);
+  vm.run('STUB.RunTimers(); STUB.RunTimers()');
+  assert.equal(decodeStrip(vm), null);
+  assert.equal(Buffer.from(vm.evaluate('AzerMindDB.outbox.text'), 'hex').toString(), 'pending');
+});
+
+test('context repair replaces a sleeping multipart pulse of the same ID before the next chat transmits', () => {
+  const vm = newVM();
+  login(vm);
+  const caps = 'protocol={version=2,stripProfile=2,contextSchema=2,fragmentChecksum="adler32"},';
+  connect(vm, caps);
+  // Exercise frame scheduling independently of the category cache implementation.
+  vm.run(`
+    local timers = {}
+    C_Timer.After = function(delay, fn) timers[#timers+1] = {at=GetTime()+delay,fn=fn} end
+    function Advance(dt)
+      local stop = GetTime()+dt
+      while true do
+        table.sort(timers,function(a,b) return a.at<b.at end)
+        if not timers[1] or timers[1].at>stop then break end
+        local due=table.remove(timers,1)
+        STUB.now=due.at
+        due.fn()
+      end
+      STUB.now=stop
+    end
+    AzerMind.ConfirmContext=function(id) CONFIRMED=id end
+    AzerMind.ContextPacket=function(db,id,kind)
+      local full=kind=="repair"
+      local data = string.rep(full and "f" or "d",2600)
+      return "AMCTX2 "..(full and "F" or "D").." ab "..id.." "..(full and 0 or 1).." 1700000000 0\\ngame "..#data.."\\n"..data
+    end
+    AzerMind.Send("first")
+  `);
+  const first = decodeStrip(vm);
+  vm.run('AzerMind.NewChat("second chat"); AzerMind.Send("second")');
+  assert.deepEqual(decodeStrip(vm), first);
+  vm.run('Advance(1.42)'); // All three fragments painted, final pulse already hidden.
+  assert.equal(decodeStrip(vm), null);
+  const receipt = status => `{now=time(),${caps}replies={{id=${first.id},chat=AzerMindDB.chats[1].id,session=AzerMindDB.session,status="${status}",contextApplied=true}}}`;
+  nextSlot(vm, receipt('context-resync'));
+  vm.run('Advance(0.2)'); // Receipt timer reads the slot even with sound unavailable.
+  const repaired = decodeStrip(vm);
+  assert.equal(repaired.id, first.id);
+  assert.notEqual(repaired.text.split('\x1f')[3].split('/')[2], first.text.split('\x1f')[3].split('/')[2]);
+  assert.ok(repaired.text.split('\x1f')[3].startsWith('1/'));
+  const assemble = require('../bridge/protocol').createStripAssembler();
+  let record;
+  for (let i = 0; i < 4 && !record; i++) {
+    record = assemble(decodeStrip(vm).text);
+    if (!record) vm.run('Advance(0.50)');
+  }
+  assert.ok(record.includes('AMCTX2 F') && record.endsWith('first'));
+  nextSlot(vm, receipt('ack'));
+  vm.run('Advance(0.60)');
+  const second = decodeStrip(vm);
+  assert.ok(second.id > first.id);
+  assert.equal(vm.num('CONFIRMED'), first.id);
+});
+
+test('a record exactly filling the pixel grid needs no separator or fragment', () => {
+  function send(bytes) {
+    const vm = newVM();
+    login(vm);
+    connect(vm);
+    vm.run('AzerMindDB.chats[1].name="Fixture"; AzerMind.Send(string.rep("x",' + bytes + '))');
+    return decodeStrip(vm).text.split('\x1e').at(-1);
+  }
+  const overhead = Buffer.byteLength(send(80)) - 80;
+  assert.equal(Buffer.byteLength(send(2392 - overhead)), 2392);
+});
+
 test('the game context describes the character and rides on the hello, then only when it changes or is turned off', () => {
   const vm = newVM();
+  vm.run('AzerMindDB={settings={contextMode="basic",inventoryContextMode="off"}}');
   login(vm);
   vm.run('STUB.RunTimers()');
   const hello = stripRecords(vm)[0];
@@ -1335,7 +1498,7 @@ function foreverTalents(vm) {
 
 test('Forever talent context reports purchased ranks, shared choice, tree totals and unspent points', () => {
   const vm = newVM(); login(vm); foreverTalents(vm);
-  const context = vm.evaluate('AzerMind.GameContext({talents=true})');
+  const context = vm.evaluate('AzerMind.GameContext({talents=true}, "off")');
   assert.match(context, /Talents: Arcane 1 \/ Fire 0 \/ Frost 3/);
   assert.match(context, /Improved Frostbolt 3\/5 \(Frost\)/);
   assert.match(context, /Arcane Focus 1\/1 \(Arcane \/ Fire\)/);
@@ -1343,12 +1506,12 @@ test('Forever talent context reports purchased ranks, shared choice, tree totals
   assert.match(context, /Unspent talent points: 1/);
   assert.doesNotMatch(context, /Unpurchased choice|Base spell|partial|unavailable/i);
   vm.run('C_ClassTalents.GetActiveConfigID = function() error("talents were disabled") end');
-  assert.equal(vm.evaluate('AzerMind.GameContext({talents=false})'), '');
+  assert.equal(vm.evaluate('AzerMind.GameContext({talents=false}, "off")'), '');
 });
 
 test('Forever talent context marks pending changes, partial ranks and unavailable APIs', () => {
   const vm = newVM(); login(vm); foreverTalents(vm);
-  const context = () => vm.evaluate('AzerMind.GameContext({talents=true})');
+  const context = () => vm.evaluate('AzerMind.GameContext({talents=true}, "off")');
   vm.run('C_Traits.ConfigHasStagedChanges = function() return true end');
   assert.match(context(), /unavailable.*pending/i);
   assert.doesNotMatch(context(), /Improved Frostbolt|Frost 3/);
@@ -1370,7 +1533,7 @@ test('Forever talent context distinguishes zero purchased ranks from incomplete 
     end
     C_Traits.GetTreeCurrencyInfo = function() return {{quantity = 0}, {quantity = 12}} end
   `);
-  const context = vm.evaluate('AzerMind.GameContext({talents=true})');
+  const context = vm.evaluate('AzerMind.GameContext({talents=true}, "off")');
   assert.match(context, /Talents: Arcane 0 \/ Fire 0 \/ Frost 0/);
   assert.match(context, /Purchased talent ranks: none/);
   assert.doesNotMatch(context, /Unspent talent points|partial|unavailable/i);
@@ -1385,7 +1548,7 @@ test('Forever talent context caps UTF-8 data and explicitly marks omitted ranks'
     end
     C_Traits.GetDefinitionInfo = function(id) return {overrideName = string.rep("á", 40) .. " " .. id} end
   `);
-  const context = vm.evaluate('AzerMind.GameContext({talents=true})');
+  const context = vm.evaluate('AzerMind.GameContext({talents=true}, "off")');
   assert.match(context, /Talents: Arcane 1 \/ Fire 0 \/ Frost 3/);
   assert.match(context, /talent ranks.*partial|partial.*talent ranks/i);
   assert.ok(Buffer.byteLength(context) <= 3000);
@@ -1407,7 +1570,7 @@ test('Forever talent context keeps valid ranks when some nodes have malformed da
       return entry(configID, id)
     end
   `);
-  const context = vm.evaluate('AzerMind.GameContext({talents=true})');
+  const context = vm.evaluate('AzerMind.GameContext({talents=true}, "off")');
   assert.match(context, /Improved Frostbolt 3\/5/);
   assert.match(context, /Arcane Focus 1/);
   assert.match(context, /Purchased talent ranks:.*partial/);
@@ -1424,7 +1587,7 @@ test('legacy talent context accepts ID-first tabs and preserves the older name-f
     GetNumTalents = function() return 1 end
     GetTalentInfo = function(tab) return "Arcane Focus", 122, 1, 2, tab == 1 and 2 or 0, 5 end
   `);
-  const context = vm.evaluate('AzerMind.GameContext({talents=true})');
+  const context = vm.evaluate('AzerMind.GameContext({talents=true}, "off")');
   assert.match(context, /Talents: Arcane 2 \/ Frost 0/);
   assert.match(context, /Arcane Focus 2\/5 \(Arcane\)/);
 });
@@ -1451,21 +1614,21 @@ test('bridge receives updated purchased ranks after the next message and respect
   assert.doesNotMatch(send('private talents'), /Improved Frostbolt|Talents:|Unspent talent points/);
 });
 
-test('character context defaults to basic, full includes equipment and preview does not send', () => {
+test('character context defaults to full, preview does not send and Basic limits the outgoing context', () => {
   const vm = newVM(); login(vm); connect(vm);
-  assert.equal(vm.evaluate('AzerMindDB.settings.contextMode'), 'basic');
-  const basic = vm.evaluate('AzerMind.GameContext()');
-  assert.ok(!basic.includes('Money:'));
-  vm.run('STUB.posX = 0.99');
-  assert.equal(vm.evaluate('AzerMind.GameContext()'), basic);
-  vm.run('AzerMind.SetContextMode("full")');
+  assert.equal(vm.evaluate('AzerMindDB.settings.contextMode'), 'full');
   const full = vm.evaluate('AzerMind.GameContext()');
   for (const field of ['Position:', 'Money:', 'Talents:', 'Professions:', 'Learned spells:', 'Quest log:', 'Equipped items', 'Purchased talent ranks:']) assert.ok(full.includes(field), field);
   assert.ok(Buffer.byteLength(full) <= 14000);
   const before = vm.num('AzerMindDB.lastSeq');
   vm.run('for _, child in ipairs(AzerMindFrame.children) do if child.text == "View context" then child.scripts.OnClick() end end');
   assert.equal(vm.num('AzerMindDB.lastSeq'), before);
-  vm.run('AzerMind.SetContextMode("basic"); AzerMind.Send("hello basic")');
+  vm.run('AzerMind.SetContextMode("basic")');
+  const basic = vm.evaluate('AzerMind.GameContext()');
+  assert.ok(!basic.includes('Money:'));
+  vm.run('STUB.posX = 0.99');
+  assert.equal(vm.evaluate('AzerMind.GameContext()'), basic);
+  vm.run('AzerMind.Send("hello basic")');
   const rec = stripRecords(vm).find(r => r.text === 'hello basic');
   assert.ok(rec.ctx && !rec.ctx.includes('Money:'));
 });
@@ -1576,10 +1739,10 @@ test('completed quest context refreshes newly delivered IDs on the next context'
   assert.ok(vm.evaluate('AzerMind.GameContext({quests=true})').includes('Completed quest IDs (delivered; 2/2 shown): 99,101'));
 });
 
-test('full character context reaches bridge intact beside the question', () => {
+test('default full character context reaches bridge intact beside the question', () => {
   const vm = newVM(); login(vm); connect(vm);
   vm.run('C_QuestLog={GetAllCompletedQuestIDs=function() local ids={}; for i=1,500 do ids[i]=100000+i end; return ids end}');
-  vm.run('AzerMind.SetContextMode("full"); AzerMind.Send("compare my character")');
+  vm.run('AzerMind.Send("compare my character")');
   const expected = vm.evaluate('AzerMind.GameContext()');
   assert.ok(expected.includes('Completed quest IDs (delivered; 500/500 shown): 100001,'));
   assert.ok(Buffer.byteLength(expected) > 2000);
@@ -1600,7 +1763,7 @@ test('full character context reaches bridge intact beside the question', () => {
 
 test('custom sharing selects only requested fields and saves or cancels config changes', () => {
   const vm = newVM(); login(vm); connect(vm);
-  vm.run('AzerMind.SaveContextSettings({game=true, progress=true}, true)');
+  vm.run('AzerMind.SaveContextSettings({game=true, progress=true}, true, "off")');
   const ctx = vm.evaluate('AzerMind.GameContext()');
   assert.ok(ctx.includes('Game:') && ctx.includes('Money:'));
   for (const field of ['Character:', 'Location:', 'Position:', 'Professions:', 'Talents:', 'Equipped items', 'Learned spells', 'Quest log']) assert.ok(!ctx.includes(field), field);
@@ -2124,4 +2287,55 @@ test('configured chat hotkeys exist at login and focus input without opening set
  const before=vm.num('#AzerMindDB.chats');
  vm.run('AzerMindNewChatKeyButton.scripts.OnClick()');
  assert.equal(vm.num('#AzerMindDB.chats'),before+1);
+});
+test('Go context negotiation sends a bounded full request, a coalesced delta and a revocation snapshot', () => {
+  const vm = newVM();
+  vm.run('AzerMindDB={settings={contextMode="basic",inventoryContextMode="off"}}');
+  login(vm);
+  connect(vm, 'contextSchema = 1,');
+  vm.run('AzerMind.Send("where am I")');
+  const first = stripRecords(vm).find(r => r.text === 'where am I');
+  assert.match(first.ctx, /^AMCTX1 F [a-f0-9]+ /);
+  assert.equal(Number(first.ctx.split(' ')[3]), first.id);
+  assert.ok(first.ctx.includes('Duskwood'));
+  assert.ok(!first.ctx.includes('Position:') && !first.ctx.includes('equipment '));
+  assert.equal(Buffer.from(vm.evaluate('AzerMindDB.outbox.ctx'), 'hex').toString(), first.ctx);
+  vm.run('STUB.zone = "Elwynn Forest"; STUB.FireEvent("ZONE_CHANGED"); STUB.FireEvent("ZONE_CHANGED"); AzerMind.FlushContextEvents(1000)');
+  const delta = stripRecords(vm).find(r => r.ctx && r.ctx.startsWith('AMCTX1 D '));
+  assert.ok(delta);
+  assert.equal(Number(delta.ctx.split(' ')[4]), first.id);
+  assert.ok(delta.ctx.includes('Location: Elwynn Forest'));
+  assert.ok(!delta.ctx.includes('Character:'));
+  vm.run('SlashCmdList.AZERMIND("context off"); AzerMind.NewChat("Private"); AzerMind.Send("test privacy")');
+  const off = stripRecords(vm).find(r => r.text === 'test privacy');
+  assert.match(off.ctx, /^AMCTX1 F [a-f0-9]+ \d+ 0 \d+ \d+\n$/);
+  vm.run('AzerMind.SaveContextSettings({zone=true},true); AzerMind.NewChat("Reconnect"); AzerMind.Send("only location")');
+  const restored = stripRecords(vm).find(r => r.text === 'only location');
+  assert.ok(restored.ctx.startsWith('AMCTX1 F ') && restored.ctx.includes('Elwynn Forest'));
+  assert.ok(!restored.ctx.includes('Testchar'));
+});
+
+test('guide references and a player-linked tooltip have independent consent after character sharing is disabled', () => {
+  const vm=newVM(); login(vm); connect(vm,'contextSchema = 1,');
+  vm.run('AzerMind.SaveGuideReferences("https://example.org/guide"); SlashCmdList.AZERMIND("context off"); AzerMind.Send("check |Hitem:100|h[Test]|h")');
+  const ctx=Buffer.from(vm.evaluate('AzerMindDB.outbox.ctx'),'hex').toString();
+  const text=Buffer.from(vm.evaluate('AzerMindDB.outbox.text'),'hex').toString();
+  assert.match(ctx,/\nguides \d+\nhttps:\/\/example.org\/guide$/);
+  assert.doesNotMatch(ctx,/Character:|Location:|Testchar/);
+  assert.match(text,/--- Linked from the game ---/);
+  vm.run('AzerMind.SaveGuideReferences(""); AzerMind.NewChat("No guides"); AzerMind.Send("anything")');
+  assert.doesNotMatch(Buffer.from(vm.evaluate('AzerMindDB.outbox.ctx'),'hex').toString(),/example.org|guides /);
+});
+
+test('narrowing settings retires unconfirmed data and keeps a retryable draft without automatic observations', () => {
+  const vm=newVM(); login(vm); connect(vm,'contextSchema = 1,');
+  vm.run('AzerMind.SaveContextSettings({zone=true,equipment=true},true,"full"); AzerMind.GearQuestionContext=function() return "\\n\\n--- Addon gear observations ---\\nSecret gear" end; AzerMind.Send("gear?"); ORIGINAL_ID=AzerMindDB.outbox.id');
+  assert.match(Buffer.from(vm.evaluate('AzerMindDB.outbox.text'),'hex').toString(),/Secret gear/);
+  vm.run('AzerMind.SaveContextSettings({zone=true},true,"off")');
+  assert.ok(!stripRecords(vm).some(r=>r.id===vm.num('ORIGINAL_ID')));
+  assert.equal(vm.evaluate('AzerMindDB.chats[1].draft'),'gear?');
+  assert.equal(vm.evaluate('AzerMindDB.chats[1].pendingId'),null);
+  assert.equal(vm.evaluate('AzerMindDB.outbox'),null);
+  const policy=stripRecords(vm).find(r=>r.ctx && r.ctx.startsWith('AMCTX1 F '));
+  assert.doesNotMatch(policy.ctx,/equipment |inventory |Secret gear/);
 });

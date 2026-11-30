@@ -1,0 +1,278 @@
+{
+  "date": "2026-11-30",
+  "browser": "in-app browser",
+  "landing": [
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "pt-BR",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 375
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "en-US",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 375
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "es-ES",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 375
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "pt-BR",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 768
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "en-US",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 768
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "es-ES",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 768
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "pt-BR",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 1280
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "en-US",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 1280
+    },
+    {
+      "arch": "arm64",
+      "contentOverflow": [
+        "faq-items is-visible"
+      ],
+      "lang": "es-ES",
+      "overflow": false,
+      "page": "landing",
+      "platform": "linux",
+      "width": 1280
+    }
+  ],
+  "guides": [
+    {
+      "back": "index.html?lang=pt#download",
+      "contentOverflow": [],
+      "lang": "pt-BR",
+      "overflow": false,
+      "page": "guides",
+      "width": 375
+    },
+    {
+      "back": "index.html?lang=en#download",
+      "contentOverflow": [],
+      "lang": "en-US",
+      "overflow": false,
+      "page": "guides",
+      "width": 375
+    },
+    {
+      "back": "index.html?lang=es#download",
+      "contentOverflow": [],
+      "lang": "es-ES",
+      "overflow": false,
+      "page": "guides",
+      "width": 375
+    },
+    {
+      "back": "index.html?lang=pt#download",
+      "contentOverflow": [],
+      "lang": "pt-BR",
+      "overflow": false,
+      "page": "guides",
+      "width": 768
+    },
+    {
+      "back": "index.html?lang=en#download",
+      "contentOverflow": [],
+      "lang": "en-US",
+      "overflow": false,
+      "page": "guides",
+      "width": 768
+    },
+    {
+      "back": "index.html?lang=es#download",
+      "contentOverflow": [],
+      "lang": "es-ES",
+      "overflow": false,
+      "page": "guides",
+      "width": 768
+    },
+    {
+      "back": "index.html?lang=pt#download",
+      "contentOverflow": [],
+      "lang": "pt-BR",
+      "overflow": false,
+      "page": "guides",
+      "width": 1280
+    },
+    {
+      "back": "index.html?lang=en#download",
+      "contentOverflow": [],
+      "lang": "en-US",
+      "overflow": false,
+      "page": "guides",
+      "width": 1280
+    },
+    {
+      "back": "index.html?lang=es#download",
+      "contentOverflow": [],
+      "lang": "es-ES",
+      "overflow": false,
+      "page": "guides",
+      "width": 1280
+    }
+  ],
+  "sections": [
+    {
+      "id": "recursos",
+      "url": "http://127.0.0.1:5173/?lang=pt#recursos",
+      "heading": "Um grimório de possibilidades"
+    },
+    {
+      "id": "demonstracao",
+      "url": "http://127.0.0.1:5173/?lang=pt#demonstracao",
+      "heading": "Uma IA que entende seu mundo."
+    },
+    {
+      "id": "como-instalar",
+      "url": "http://127.0.0.1:5173/?lang=pt#como-instalar",
+      "heading": "Da instalação à primeira conversa"
+    },
+    {
+      "id": "download",
+      "url": "http://127.0.0.1:5173/?lang=pt#download",
+      "heading": "Download AzerMind"
+    },
+    {
+      "id": "atualizacoes",
+      "url": "http://127.0.0.1:5173/?lang=pt#atualizacoes",
+      "heading": "O que há de novo em AzerMind?"
+    },
+    {
+      "id": "faq",
+      "url": "http://127.0.0.1:5173/?lang=pt#faq",
+      "heading": "Perguntas frequentes"
+    }
+  ],
+  "guideSections": [
+    {
+      "section": "addon",
+      "url": "http://127.0.0.1:5173/guides.html?lang=pt#addon",
+      "title": "1. Instala el addon desde CurseForge"
+    },
+    {
+      "section": "windows",
+      "url": "http://127.0.0.1:5173/guides.html?lang=pt#windows",
+      "title": "2. Client para Windows"
+    },
+    {
+      "section": "macos",
+      "url": "http://127.0.0.1:5173/guides.html?lang=pt#macos",
+      "title": "2. Client para macOS"
+    },
+    {
+      "section": "linux",
+      "url": "http://127.0.0.1:5173/guides.html?lang=pt#linux",
+      "title": "2. Client para Linux / Wine"
+    },
+    {
+      "section": "agents",
+      "url": "http://127.0.0.1:5173/guides.html?lang=pt#agents",
+      "title": "Prepara un agente de IA"
+    },
+    {
+      "section": "help",
+      "url": "http://127.0.0.1:5173/guides.html?lang=pt#help",
+      "title": "Si algo no funciona"
+    },
+    {
+      "section": "advanced",
+      "url": "http://127.0.0.1:5173/guides.html?lang=pt#advanced",
+      "title": "Instalación avanzada desde el código fuente"
+    }
+  ],
+  "keyboard": {
+    "menuEnter": "passed",
+    "menuClosesOnNavigation": "passed",
+    "selectFocus": "2px visible outline",
+    "previewEnter": "passed",
+    "previewEscape": "passed",
+    "previewFocusReturn": "open-preview",
+    "faqEnter": "passed",
+    "guideHelpEnter": "passed",
+    "skipAnchor": "conteudo reached; complete focus order not certified"
+  },
+  "motion": {
+    "manualPause": "passed",
+    "resume": "passed",
+    "systemReducedMotion": "not emulated"
+  },
+  "limitations": [
+    "No physical device test",
+    "No screen reader",
+    "No 200 percent browser zoom test",
+    "No pixel contrast measurement",
+    "No Lighthouse",
+    "No Client installation or in-game response"
+  ],
+  "localeShare": {
+    "backLink": "index.html?lang=es#download",
+    "displayed": "es-ES",
+    "url": "http://localhost:5173/guides.html?lang=pt#macos"
+  },
+  "consoleErrors": []
+}

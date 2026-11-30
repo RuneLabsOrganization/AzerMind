@@ -14,6 +14,33 @@ C.MAGIC1, C.MAGIC2 = 0xC7, 0x1A
 C.BITS = 3
 C.MAX_PAYLOAD = 6400
 
+-- Long records rotate in 1100-byte pieces. Peers without the advertised
+-- checksum capability continue to use the original six-field F1 envelope.
+C.FRAGMENT_BYTES = 1100
+function C.RecordChecksum(record)
+	local a, b = 1, 0
+	for i = 1, #record do
+		a = (a + record:byte(i)) % 65521
+		b = (b + a) % 65521
+	end
+	return string.format("%04x%04x", b, a)
+end
+
+function C.Fragment(session, id, record, part, checksum)
+	local size, sep = C.FRAGMENT_BYTES, "\31"
+	local count = math.ceil(#record / size)
+	local bytes = record:sub((part - 1) * size + 1, part * size)
+	local hex = bytes:gsub(".", function(c) return string.format("%02x", c:byte()) end)
+	if checksum then
+		return table.concat({ "F2", session, id, part .. "/" .. count .. "/" .. checksum, hex }, sep)
+	end
+	return table.concat({ "F1", session, id, part, count, hex }, sep)
+end
+
+function C.SupportsChecksum(protocol)
+	return type(protocol) == "table" and protocol.version == 2 and protocol.fragmentChecksum == "adler32"
+end
+
 function C.Fletcher16(bytes, from, to)
 	local s1, s2 = 0, 0
 	for i = from, to do
@@ -58,10 +85,11 @@ function C.Encode(id, payload)
 	return cells, #bytes
 end
 
--- Color for a cell value: each channel fully on or off.
-function C.CellColor(v)
+-- Profile 2 calibrates dark foreground colors from the same magic header.
+function C.CellColor(v, compact)
 	local r = math.floor(v / 4) % 2
 	local g = math.floor(v / 2) % 2
 	local b = v % 2
+	if compact then return (8 + r * 80) / 255, (8 + g * 80) / 255, (8 + b * 80) / 255 end
 	return r, g, b
 end

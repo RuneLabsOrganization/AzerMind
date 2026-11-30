@@ -13,7 +13,8 @@ end
 function AzerMind.ActiveQuests(options)
 	local api = C_QuestLog or {}
 	local bounded = type(options) == "table"
-	local reported = Read(api.GetNumQuestLogEntries) or Read(GetNumQuestLogEntries)
+	local reported, questCount = Read(api.GetNumQuestLogEntries)
+	if reported == nil then reported, questCount = Read(GetNumQuestLogEntries) end
 	local count = type(reported) == "number" and reported >= 0 and reported < math.huge and math.floor(reported) or 0
 	local partial = bounded and (type(reported) ~= "number" or reported ~= count or count > 100) or false
 	local limit = bounded and math.max(1, math.min(tonumber(options.limit) or 40, 40)) or math.huge
@@ -22,11 +23,13 @@ function AzerMind.ActiveQuests(options)
 	for index = 1, (bounded and math.min(count, 100) or count) do
 		local info = Read(api.GetInfo, index)
 		if type(info) ~= "table" then
-			local title, level, _, header, _, complete, _, id = Read(GetQuestLogTitle, index)
-			info = {title=title, level=level, isHeader=header, isComplete=complete == 1, questID=id}
+			local title, level, _, header, collapsed, complete, _, id = Read(GetQuestLogTitle, index)
+			info = {title=title, level=level, isHeader=header, isCollapsed=collapsed, isComplete=complete == 1 or complete == true, questID=id}
 			if preserve and complete == nil then info.isComplete = nil end
 		end
-		if info.isHeader then zone = info.title or ""
+		if info.isHeader then
+			zone = info.title or ""
+			if preserve and info.isCollapsed then partial = true end
 		elseif type(info.questID) == "number" and info.questID > 0 and not seen[info.questID] then
 			seen[info.questID] = true
             local complete=Read(api.IsComplete,info.questID)
@@ -34,6 +37,17 @@ function AzerMind.ActiveQuests(options)
 			local readiness = complete==true or complete==1
 			if preserve and complete==nil then readiness=nil end
 			local objectives=Read(api.GetQuestObjectives,info.questID)
+			if preserve and not api.GetQuestObjectives and GetNumQuestLeaderBoards and GetQuestLogLeaderBoard then
+				local n = Read(GetNumQuestLeaderBoards, index)
+				if type(n) == "number" and n >= 0 and n <= 100 then
+					objectives = {}
+					for i = 1, n do
+						local text, _, done = Read(GetQuestLogLeaderBoard, i, index)
+						if type(text) ~= "string" then objectives = nil; break end
+						objectives[#objectives+1] = {text=text, finished=done == true or done == 1}
+					end
+				end
+			end
 			if not preserve then objectives=objectives or {} end
 			table.insert(result, {id=info.questID, title=info.title or ("Quest " .. info.questID), level=info.level,
 				zone=zone, complete=readiness, objectives=objectives})
@@ -41,7 +55,37 @@ function AzerMind.ActiveQuests(options)
 		elseif bounded then partial=true
 		end
 	end
+	if preserve and type(questCount) == "number" and questCount > #result then partial = true end
 	return result, partial
+end
+
+function AzerMind.ActiveQuestContext()
+	local quests, partial = AzerMind.ActiveQuests({limit=40, preserveUnknown=true})
+	if partial then return nil, true end
+	if #quests == 0 then return "Quest log: empty.", false end
+	table.sort(quests, function(a, b) return a.id < b.id end)
+	local lines = {"Active quest log:"}
+	for _, q in ipairs(quests) do
+		local status = q.complete == nil and "readiness unavailable" or (q.complete and "ready to turn in" or "active")
+		lines[#lines+1] = ("%d %s (%s)"):format(q.id, AzerMind.PlainText(q.title), status)
+		if type(q.objectives) == "table" then
+			for _, obj in ipairs(q.objectives) do
+				if type(obj) ~= "table" then return nil, true end
+				local description = AzerMind.PlainText(obj.text or "")
+				if type(obj.numFulfilled) == "number" and type(obj.numRequired) == "number" then
+					description = ("%s [%d/%d]"):format(description, obj.numFulfilled, obj.numRequired)
+				end
+				lines[#lines+1] = "  " .. description .. (obj.finished and " (complete)" or "")
+			end
+		else
+			if (C_QuestLog and C_QuestLog.GetQuestObjectives) or (GetNumQuestLeaderBoards and GetQuestLogLeaderBoard) then
+				-- Objective reader exists but this snapshot did not finish loading.
+				return nil, true
+			end
+			lines[#lines+1] = "  Objectives unavailable from client."
+		end
+	end
+	return table.concat(lines, "\n"), false
 end
 function AzerMind.QuestSelectionText(quests, selected)
 	local lines = {}
@@ -131,15 +175,15 @@ function AzerMind.ShowQuestPicker()
 					row:SetScript("OnEnter",function(self)
 						GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:ClearLines()
 						GameTooltip:AddLine(self.quest.title,0.91,0.87,0.78)
-						if self.quest.record then GameTooltip:AddLine(AzerMind.CatalogQuestDetails(self.quest),0.8,0.85,0.85,true)
+						if self.quest.record then GameTooltip:AddLine(AzerMind.CatalogQuestDetails(self.quest,true),0.8,0.85,0.85,true)
 						else GameTooltip:AddLine("Quest area: "..self.quest.zone,1,1,1,true); GameTooltip:AddLine(self.quest.complete and "Ready to turn in" or "Active quest",1,1,1) end
 						GameTooltip:Show()
 					end)
 					row:SetScript("OnLeave",function() GameTooltip:Hide() end)
-					row.map=T.Button(row,"",30,28,function() AzerMind.MarkQuestOnMap(row.questId,row.quest.complete or row.quest.status=="Ready to turn in") end)
+				row.map=T.Button(row,"",30,28,function() AzerMind.MarkQuestOnMap(row.questId,row.quest.complete or row.quest.status=="Ready to turn in",p) end)
                     row.map:SetPoint("TOPLEFT",500,0); T.Icon(row.map,"location",7,-6)
                     T.Tooltip(row.map,"Show quest on map","Shows recorded objectives, or the turn-in location for ready quests.")
-                    row.actions=T.Button(row,"...",30,28,function() AzerMind.ShowEntityMenu("quest",row.questId,"quest:"..row.questId,row.quest.title) end)
+				row.actions=T.Button(row,"...",30,28,function() AzerMind.ShowEntityMenu("quest",row.questId,"quest:"..row.questId,row.quest.title,p) end)
                     row.actions:SetPoint("TOPLEFT",536,0)
                     T.Tooltip(row.actions,"Quest actions","Sources, objectives, turn-in, quest log and draft actions.")
                     p.rows[used] = row
@@ -226,7 +270,7 @@ function AzerMind.ShowQuestPicker()
             for i=(p.page-1)*25+1,math.min(p.page*25,#p.visible) do p.selected[p.visible[i].id]=true end
             Render()
         end)
-        local states={"All","Active","Ready to turn in","Completed","Availability unknown","Level too low","Race/class restricted"}
+        local states={"All","Active","Ready to turn in","Completed","Availability unknown","Level too low","Race/class restricted","Reputation too low","Reputation too high"}
         local statusOptions={}; for _,value in ipairs(states) do statusOptions[#statusOptions+1]={key=value,label=value} end
         p.statusSelector=T.Selector(p,"Status",232,statusOptions,"All",function(option) p.status=option.key; Render() end)
         p.statusSelector:SetPoint("TOPLEFT",256,-202)
@@ -261,7 +305,9 @@ function AzerMind.ShowQuestPicker()
 			Render(); if err then p.summary:SetText(err) end
 		end
 		p:RegisterEvent("QUEST_LOG_UPDATE")
-		p:SetScript("OnEvent", function()
+		p:RegisterEvent("UPDATE_FACTION")
+		p:SetScript("OnEvent", function(_, event)
+			if event=="UPDATE_FACTION" and p.mode~="catalog" then return end
 			if p:IsShown() then p.query=nil; if p.mode=="active" then p.quests=AzerMind.ActiveQuests(); p.removedSelections=T.ReconcileSelection(p.selected,p.quests,"id"); AzerMind.AssignQuestGeography(p.quests); LocationLabels() end; Render() end
 		end)
 		p:SetScript("OnHide",function() T.CloseChoiceMenu();search:ClearFocus();GameTooltip:Hide() end)

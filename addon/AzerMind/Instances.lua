@@ -70,7 +70,7 @@ function AzerMind.ShowInstancePicker()
    local b=T.Button(p,label,width,28,callback); b:SetPoint("TOPLEFT",x,y); b.caption:SetWidth(width-16); b.caption:SetWordWrap(false); return b
   end
   Button("X",28,858,-26,function() p:Hide() end)
-  Button("Mobs & NPCs",148,704,-62,function() AzerMind.ShowSourceBrowser() end)
+  Button("Mobs & NPCs",148,704,-62,function() AzerMind.ShowSourceBrowser(nil,nil,p) end)
   p.search=T.SearchField(p,"AzerMindInstanceSearch",632,"Search instance, boss, location or loot")
   p.search:SetSize(632,28); p.search:SetPoint("TOPLEFT",256,-114); p.search:SetAutoFocus(false); T.Type(p.search,"body")
   local tabs={}
@@ -256,8 +256,7 @@ do
    T.Icon(p,"location",32,-94)
    p.location=T.Label(p,"",58,-94); p.location:SetWidth(594); p.location:SetWordWrap(false)
    p.info=Button(p,"Reference info",144,676,-90,function()
-    AzerMind.ShowCopy("Source: "..(p.record.source or "Bundled snapshot").."\nLevel ranges are references, not entry requirements. This snapshot may be incomplete; confirm current rules and drops.")
-    AzerMindCopy:SetFrameLevel(p:GetFrameLevel()+20)
+    AzerMind.ShowCopy("Source: "..(p.record.source or "Bundled snapshot").."\nLevel ranges are references, not entry requirements. This snapshot may be incomplete; confirm current rules and drops.", "Reference information", p)
    end)
    T.Tooltip(p.info,"Reference information",function() return "Source: "..(p.record.source or "Bundled snapshot").."\nLevel ranges are references, not entry requirements. Confirm current rules and drops." end)
    Button(p,"X",28,800,-26,function() p:Hide() end)
@@ -267,7 +266,7 @@ do
    p.bossTitle=T.Label(right,"",16,-14,T.fonts.heading); p.bossTitle:SetWidth(372); p.bossTitle:SetWordWrap(false)
    p.npc=Button(right,"NPC details",100,404,-12,function()
     local boss=(p.record.bosses or {})[p.bossIndex]
-    if boss and ValidID(boss.npcID) then AzerMind.ShowSourceBrowser("npc",boss.npcID) end
+    if boss and ValidID(boss.npcID) then AzerMind.ShowSourceBrowser("npc",boss.npcID,p) end
    end)
    p.bossInfo=T.Label(right,"",16,-38);p.bossInfo:SetWidth(480);p.bossInfo:SetWordWrap(false); T.Color(p.bossInfo,"SetTextColor","muted")
    p.search=T.SearchField(right,"AzerMindInstanceLootSearch",480,"Search this boss's loot")
@@ -281,7 +280,7 @@ do
     b.title=T.Label(b,"",10,-6,T.fonts.heading); b.title:SetWidth(202); b.title:SetWordWrap(false)
     b.meta=T.Label(b,"",10,-24); b.meta:SetWidth(202); b.meta:SetWordWrap(false); T.Color(b.meta,"SetTextColor","muted")
     b:SetScript("OnClick",function(self)
-     if IsShiftKeyDown and IsShiftKeyDown() and ValidID(self.boss.npcID) then AzerMind.ShowSourceBrowser("npc",self.boss.npcID); return end
+     if IsShiftKeyDown and IsShiftKeyDown() and ValidID(self.boss.npcID) then AzerMind.ShowSourceBrowser("npc",self.boss.npcID,p); return end
      p.bossIndex=self.index; p.lootPage=1; p.search:SetText(""); Refresh()
     end)
     T.Tooltip(b,function() return b.boss.name end,function()
@@ -304,7 +303,7 @@ do
     b:SetScript("OnLeave",function() GameTooltip:Hide() end)
     b:SetScript("OnClick",function(self,button)
      if not ValidID(self.item.id) then p.feedback:SetText("No item reference is recorded for "..self.item.name.."."); return end
-     if button=="RightButton" then AzerMind.ShowEntityMenu("item",self.item.id,"item:"..self.item.id,self.item.name)
+     if button=="RightButton" then AzerMind.ShowEntityMenu("item",self.item.id,"item:"..self.item.id,self.item.name,p)
      elseif SetItemRef then pcall(SetItemRef,"item:"..self.item.id,AzerMind.EntityLink("item",self.item.id,self.item.name),"LeftButton") end
     end)
     p.lootRows[i]=b
@@ -318,9 +317,9 @@ do
    p.lootNext=Button(right,"Next",90,414,-374,function() p.lootPage=p.lootPage+1; Refresh() end)
    p.back=Button(p,"Back to list",120,32,-604,function() p:Hide() end)
    p.copy=Button(p,"Copy summary",132,164,-604,function()
-    AzerMind.ShowCopy(AzerMind.InstanceDetails(p.record)); AzerMindCopy:SetFrameLevel(p:GetFrameLevel()+20)
+    AzerMind.CopyText(AzerMind.InstanceDetails(p.record), "Instance summary", p)
    end)
-   T.Tooltip(p.copy,"Copy instance summary",function() return "Source: "..(p.record.source or "Bundled snapshot")..". Opens selectable text for Ctrl+C." end)
+   T.Tooltip(p.copy,"Copy instance summary",function() return "Source: "..(p.record.source or "Bundled snapshot") end)
    p.map=Button(p,"Show entrance",144,308,-604,function() OpenEntrance(p) end)
    if p.map.SetMotionScriptsWhileDisabled then p.map:SetMotionScriptsWhileDisabled(true) end
    T.Tooltip(p.map,"Show entrance on map",function() return Entrance(p.record) and "Open the recorded entrance location. This does not move your character." or "Entrance coordinates are not recorded for this instance." end)
@@ -419,7 +418,7 @@ do
    if AzerMindInstanceDetails then AzerMindInstanceDetails:Hide() end
    AzerMind.lastUIError=why
    print("|cffff6666[AzerMind] Instance details failed. UI revision 2026-11-11.2.|r")
-   AzerMind.ShowCopy("Instance details error (UI 2026-11-11.2):\n"..why)
+   AzerMind.ShowCopy("Instance details error (UI 2026-11-11.2):\n"..why, "Instance details", returnView)
   end
  end
 end

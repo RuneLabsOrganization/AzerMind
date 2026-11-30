@@ -13,7 +13,9 @@ const SRC = path.join(__dirname, '..', 'bridge');
 fs.rmSync(S, { recursive: true, force: true });
 fs.mkdirSync(path.join(S, 'addons', 'AzerMind'), { recursive: true });
 fs.mkdirSync(path.join(S, 'proj'), { recursive: true });
-for (const f of ['bridge.js', 'protocol.js', 'agents.js', 'install-slots.js', 'capture.ps1']) fs.copyFileSync(path.join(SRC, f), path.join(S, f));
+for (const f of fs.readdirSync(SRC).filter(name => name.endsWith('.js'))) {
+  fs.copyFileSync(path.join(SRC, f), path.join(S, f));
+}
 const agentIdx = process.argv.indexOf('--agent');
 const agent = agentIdx >= 0 ? process.argv[agentIdx + 1] : 'claude';
 fs.writeFileSync(path.join(S, 'addons', 'AzerMind', 'AzerMind.toc'), '## Interface: 16001\n');

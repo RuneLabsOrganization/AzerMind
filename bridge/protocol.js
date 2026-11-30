@@ -5,6 +5,7 @@
 
 const os = require('os');
 const path = require('path');
+const { isUtf8 } = require('node:buffer');
 const Wowhead = require('./wowhead');
 
 function fromHex(hex) {
@@ -69,7 +70,13 @@ function pruneStale(state, transcripts, now = Date.now(), maxAgeMs = MONTH_MS) {
   for (const key of Object.keys(state.handled || {})) {
     if (key === '') continue;
     if (!state.seen[key]) { state.seen[key] = now; continue; } // grace period starts now
-    if (now - state.seen[key] > maxAgeMs) { delete state.handled[key]; delete state.seen[key]; removed++; }
+    if (now - state.seen[key] > maxAgeMs) {
+      delete state.handled[key];
+      delete state.seen[key];
+      if (state.contextRevisions) delete state.contextRevisions[key];
+      if (state.context && state.context.session === key) state.context = null;
+      removed++;
+    }
   }
   for (const key of Object.keys(state.seen)) {
     if (!(state.handled || {})[key] && now - state.seen[key] > maxAgeMs) { delete state.seen[key]; }
@@ -140,6 +147,7 @@ function parseFlags(flags) {
     else if (tok === 'd') out.forget = true;
     else if (tok === 'c') out.context = true;
     else if (tok === 'settings') out.settings = true;
+    else if (tok === 'bench') out.bench = true;
     else if (/^cancel=\d+$/.test(tok)) out.cancel = Number(tok.slice(7));
     else if (tok.startsWith('allow=')) out.allow.push(...tok.slice(6).split(',').map(s => s.trim()).filter(Boolean));
     else if (tok.startsWith('agent=')) out.agent = tok.slice(6).trim().toLowerCase();
@@ -159,28 +167,44 @@ function createStripAssembler() {
   const pending = new Map();
   return (payload, now = Date.now()) => {
     for (const [key, entry] of pending) if (now - entry.at > 120000) pending.delete(key);
-    if (!String(payload).startsWith('F1\x1F')) return payload;
+    if (typeof payload !== 'string') return null;
+    const version2 = payload.startsWith('F2\x1F');
+    if (!version2 && !payload.startsWith('F1\x1F')) return payload;
     const p = String(payload).split('\x1F');
-    if (p.length !== 6 || !/^[a-zA-Z0-9]{1,128}$/.test(p[1]) || !/^\d+$/.test(p[2])) return null;
-    const part = Number(p[3]), count = Number(p[4]);
-    if (!Number.isInteger(part) || !Number.isInteger(count) || count < 2 || count > 80 || part < 1 || part > count || !/^(?:[a-fA-F0-9]{2}){1,2500}$/.test(p[5])) return null;
-    const key = `${p[1]}:${p[2]}`;
+    if (p.length !== (version2 ? 5 : 6) || !/^[a-zA-Z0-9]{1,128}$/.test(p[1])) return null;
+    if (!/^[1-9]\d*$/.test(p[2]) || !Number.isSafeInteger(Number(p[2]))) return null;
+    const meta = version2 ? /^(\d+)\/(\d+)\/([0-9a-f]{8})$/.exec(p[3]) : null;
+    if (version2 && !meta) return null;
+    if (!version2 && (!/^\d+$/.test(p[3]) || !/^\d+$/.test(p[4]))) return null;
+    const part = Number(version2 ? meta[1] : p[3]);
+    const count = Number(version2 ? meta[2] : p[4]);
+    const checksum = version2 ? meta[3] : '';
+    const hex = p[p.length - 1];
+    if (count < 2 || count > 80 || part < 1 || part > count) return null;
+    if (!/^(?:[a-fA-F0-9]{2}){1,2500}$/.test(hex)) return null;
+    const key = [p[0], p[1], p[2]].join(':');
     let entry = pending.get(key);
     if (!entry) {
       if (pending.size >= 32) pending.delete(pending.keys().next().value);
-      entry = { count, parts: new Map(), at: now };
+      entry = { count, checksum, parts: new Map(), at: now, bytes: 0 };
       pending.set(key, entry);
     }
-    if (entry.count !== count) return null;
-    if (entry.parts.has(part) && entry.parts.get(part) !== p[5]) return null;
-    entry.parts.set(part, p[5]);
+    if (entry.count !== count || entry.checksum !== checksum || entry.parts.has(part)) return null;
+    entry.bytes += hex.length / 2;
+    if (entry.bytes > 65000) { pending.delete(key); return null; }
+    entry.parts.set(part, hex);
     if (entry.parts.size !== count) return null;
     const bytes = Buffer.concat(Array.from({ length: count }, (_, i) => Buffer.from(entry.parts.get(i + 1), 'hex')));
     pending.delete(key);
-    if (bytes.length > 65000) return null;
+    if (!isUtf8(bytes)) return null;
+    if (version2) {
+      let a = 1, b = 0;
+      for (const byte of bytes) { a = (a + byte) % 65521; b = (b + a) % 65521; }
+      if ((b * 65536 + a).toString(16).padStart(8, '0') !== checksum) return null;
+    }
     const result = bytes.toString('utf8');
     const fields = result.split('\x1F');
-    if (fields[0] !== p[1] || fields[2] !== p[2]) return null;
+    if (result.includes('\x1E') || fields[0] !== p[1] || fields[2] !== p[2]) return null;
     return result;
   };
 }
@@ -218,6 +242,7 @@ function parseOutbox(src) {
   const chat = (b.match(/\["chat"\]\s*=\s*"([0-9a-zA-Z]*)"/) || [])[1] || '';
   const newSession = /\["newSession"\]\s*=\s*true/.test(b);
   const job = { id, session, chat, text, cwd, newSession, via: 'reload' };
+  if (/\["bench"\]\s*=\s*true/.test(b)) job.bench = true;
   for (const key of ['model', 'reasoning']) {
     const value = b.match(new RegExp('\\["' + key + '"\\]\\s*=\\s*"([a-zA-Z0-9_.-]*)"'));
     if (value && value[1]) job[key] = value[1];
@@ -304,6 +329,7 @@ function systemPrompt(ctx, primer) {
       text,
       '',
       'Use this when the request is about the game or the character (questions, macros, addon code, gear advice); ignore it when the task is unrelated. Items, spells or quests the player shift-clicked into a message appear as [Name] in the text, with their tooltip in a "Linked from the game" block at the end of the message.',
+      'For a quest reputation check, compare each recorded faction requirement with current character points for that faction ID. A minimum includes the threshold; an exclusive maximum requires strictly fewer points. Report which condition is met, which fails and by how much. If a faction reading or catalog requirement is missing, explain what is unknown. Meeting the recorded reputation conditions alone does not establish that the quest is available.',
       '',
       ...MAP_HINT,
       '',
@@ -392,6 +418,7 @@ function luaTable(globalName, records, opts = {}) {
     `${globalName} = {`,
     `\tts = ${luaStr(new Date(now).toISOString())},`,
     `\tnow = ${Math.floor(now / 1000)},`,
+    '\tprotocol = { version = 2, fragmentChecksum = "adler32" },',
     `\tcwd = ${luaStr(opts.cwd || '')},`,
     `\tagent = ${luaStr(opts.agent || '')},`,
     `\tagents = { ${agents.map(luaStr).join(', ')} },`,
@@ -409,6 +436,11 @@ function luaTable(globalName, records, opts = {}) {
     lines.push(`\t\t\tcwd = ${luaStr(r.cwd || '')},`);
     lines.push(`\t\t\tsession = ${luaStr(r.session || '')},`);
     lines.push(`\t\t\tagent = ${luaStr(r.agent || '')},`);
+    if (Number.isSafeInteger(r.providerMs) && r.providerMs >= 0) lines.push(`\t\t\tproviderMs = ${r.providerMs},`);
+    if (Number.isSafeInteger(r.receivedAtMs) && r.receivedAtMs > 0 &&
+        Number.isSafeInteger(r.readyAtMs) && r.readyAtMs >= r.receivedAtMs) {
+      lines.push(`\t\t\treceivedAtMs = ${r.receivedAtMs}, readyAtMs = ${r.readyAtMs},`);
+    }
     if (r.summary) lines.push(`\t\t\tsummary = ${luaStr(r.summary)},`);
     if (Array.isArray(r.denied) && r.denied.length) {
       lines.push(`\t\t\tdenied = { ${r.denied.map(luaStr).join(', ')} },`);
@@ -629,12 +661,19 @@ function luaMacros(macros) {
   return `\t\t\tmacros = { ${macros.map(m => `{ name = ${luaStr(m.name)}, body = ${luaStr(m.body)}, icon = ${m.icon == null ? 'nil' : typeof m.icon === 'number' ? m.icon : luaStr(m.icon)}, char = ${m.char ? 'true' : 'false'}, risky = ${m.risky ? 'true' : 'false'} }`).join(', ')} },`;
 }
 
+// Automatic observations obey current sharing permissions on retries and are
+// excluded from the bridge's transcript. Explicit user links stay in the text.
+function withoutObservations(text) {
+  return text.split(/\n\n--- (?:Addon gear observations|Current action bars and keybinds \(question-scoped snapshot\)|Route observations) ---/)[0]
+    .split('\n').filter(line => !/^Cursor (?:item|quest|spell|npc): \[\[/.test(line)).join('\n');
+}
+
 module.exports = {
   createStripAssembler,
   fromHex, pad3, slotNumber, chatKey, sessKey,
   alreadyHandled, markHandled, pruneStale, MONTH_MS,
   resolveCwd, sameFolder, baseName,
-  normalizeGameContext, parseFlags, jobsFromStrip, parseOutbox, systemPrompt, splitSummary,
+  normalizeGameContext, withoutObservations, parseFlags, jobsFromStrip, parseOutbox, systemPrompt, splitSummary,
   ruleFor, describeToolUse,
   luaStr, luaTable, SILENT_WAV,
   MAP_LIMITS, validateMapCommand, newMap, applyMapCommands, extractMapBlocks, parseMapFile, luaMap,

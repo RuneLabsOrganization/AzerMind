@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: OS hints and fallback suggest desktop platforms
+ok 1 - OS hints and fallback suggest desktop platforms
+  ---
+  duration_ms: 0.7285
+  type: 'test'
+  ...
+# Subtest: phones, iPad desktop mode and unknown systems never become desktop downloads
+ok 2 - phones, iPad desktop mode and unknown systems never become desktop downloads
+  ---
+  duration_ms: 0.1236
+  type: 'test'
+  ...
+# Subtest: platform and architecture must match; x64 is never inferred
+ok 3 - platform and architecture must match; x64 is never inferred
+  ---
+  duration_ms: 1.335
+  type: 'test'
+  ...
+# Subtest: universal works without an architecture; native installer wins for explicit choice
+ok 4 - universal works without an architecture; native installer wins for explicit choice
+  ---
+  duration_ms: 0.1902
+  type: 'test'
+  ...
+# Subtest: addon, source, checksums, ambiguous names and unsafe URLs cannot be client packages
+ok 5 - addon, source, checksums, ambiguous names and unsafe URLs cannot be client packages
+  ---
+  duration_ms: 0.1395
+  type: 'test'
+  ...
+# Subtest: CurseForge requires an exact HTTPS addon project URL
+ok 6 - CurseForge requires an exact HTTPS addon project URL
+  ---
+  duration_ms: 0.2105
+  type: 'test'
+  ...
+# Subtest: new labels are present in all three languages and source access remains available
+ok 7 - new labels are present in all three languages and source access remains available
+  ---
+  duration_ms: 1.9589
+  type: 'test'
+  ...
+# Subtest: page enables only real compatible links and clears stale links after platform changes
+ok 8 - page enables only real compatible links and clears stale links after platform changes
+  ---
+  duration_ms: 4.554
+  type: 'test'
+  ...
+# Subtest: Stable/Beta stay separate; missing CurseForge, empty API and errors never offer source as Client
+ok 9 - Stable/Beta stay separate; missing CurseForge, empty API and errors never offer source as Client
+  ---
+  duration_ms: 3.6154
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72.7233

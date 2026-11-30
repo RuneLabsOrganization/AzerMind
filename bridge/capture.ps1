@@ -41,6 +41,14 @@ public class CapWin {
   private const int MinimumChannelContrast = 16;
 
   public static Strip Decode(Bitmap bitmap, int cellSize, int columns, int rows) {
+    Strip original = DecodeProfile(bitmap, cellSize, columns, rows);
+    if (cellSize == 2 || (original != null && original.Error == null)) return original;
+    Strip compact = DecodeProfile(bitmap, 2, 200, 32);
+    return compact != null && compact.Error == null ? compact : (original ?? compact);
+  }
+
+  private static Strip DecodeProfile(Bitmap bitmap, int cellSize, int columns, int rows) {
+    if (bitmap.Width < 5 * cellSize || bitmap.Height <= cellSize / 2) return null;
     Strip strip = DecodeWithThresholds(bitmap, cellSize, columns, rows, 128, 128, 128);
     if (strip != null) return strip;
 
@@ -161,14 +169,15 @@ while ($true) {
       $_.MainWindowHandle -ne 0 -and (-not $ClientFolder -or -not $_.Path -or (Split-Path -Leaf (Split-Path -Parent $_.Path)) -eq $ClientFolder)
     } | Select-Object -First 1
     if (-not $proc) {
-      Emit @{ info = "waiting for $ProcessName window$(if ($ClientFolder) { " in $ClientFolder" })" }
+      Emit @{ info = "waiting for game window" }
       Start-Sleep -Seconds 3
       continue
     }
-    Emit @{ info = "attached to '$($proc.MainWindowTitle)' (pid $($proc.Id))" }
+    Emit @{ info = "attached to game window" }
   }
   $hwnd = $proc.MainWindowHandle
   if ([CapWin]::IsIconic($hwnd)) { Start-Sleep -Milliseconds 1000; continue }
+  $iteration = [Diagnostics.Stopwatch]::StartNew()
   $pt = New-Object CapWin+POINT
   [void][CapWin]::ClientToScreen($hwnd, [ref]$pt)
   $bmp = New-Object System.Drawing.Bitmap $w, $h
@@ -190,8 +199,11 @@ while ($true) {
         $lastId = $key
         Emit $msg
       }
-    }
+    } else { $lastId = -1 } # A fresh pulse with the same ID must reach receipt replay.
   }
   $bmp.Dispose()
-  Start-Sleep -Milliseconds $IntervalMs
+  # Include capture and decoding in the configured scan period. Otherwise a
+  # costly multi-row frame makes the next short pulse easier to miss.
+  $sleepMs = $IntervalMs - $iteration.ElapsedMilliseconds
+  if ($sleepMs -gt 0) { Start-Sleep -Milliseconds $sleepMs }
 }

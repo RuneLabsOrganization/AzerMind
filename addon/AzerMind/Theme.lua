@@ -515,7 +515,7 @@ function T.SourceSelection(panel, source)
 end
 
 -- Searchable shared choices; at most nine rows exist regardless of option count.
-function T.ShowChoiceMenu(anchor,options,selected,onSelect,searchLabel)
+function T.ShowChoiceMenu(anchor,options,selected,onSelect,searchLabel,initialSearch)
 	if choiceMenu and choiceMenu:IsShown() and choiceMenu.owner==anchor then T.CloseChoiceMenu(); return end
 	if not choiceMenu then
 		local m=CreateFrame("Frame","AzerMindChoiceMenu",UIParent)
@@ -536,7 +536,7 @@ function T.ShowChoiceMenu(anchor,options,selected,onSelect,searchLabel)
 		local function Render()
 			if m.rendering then return end; m.rendering=true
 			local filter=(search:GetText() or ""):lower(); local visible={}
-			for _,option in ipairs(m.options or {}) do if option.label:lower():find(filter,1,true) then visible[#visible+1]=option end end
+			for _,option in ipairs(m.options or {}) do if (option.searchText or option.label:lower()):find(filter,1,true) then visible[#visible+1]=option end end
 			m.visible=visible; m.activeIndex=math.max(1,math.min(m.activeIndex or 1,#visible))
 			local first=math.floor(scroll:GetVerticalScroll()/27)+1; local used=0
 			for i=first,math.min(#visible,first+8) do
@@ -571,7 +571,7 @@ function T.ShowChoiceMenu(anchor,options,selected,onSelect,searchLabel)
 			if option then local choose=m.onSelect; m:Hide(); choose(option) end
 		end)
 		scroll:HookScript("OnVerticalScroll",Render)
-		m.Refresh=function() search:SetText(""); scroll:SetVerticalScroll(0); Render() end
+		m.Refresh=function(query) search:SetText(query or ""); scroll:SetVerticalScroll(0); Render() end
 		m:RegisterEvent("GLOBAL_MOUSE_DOWN")
 		m:SetScript("OnEvent",function(self)
 			if not self:IsShown() then return end
@@ -595,7 +595,7 @@ function T.ShowChoiceMenu(anchor,options,selected,onSelect,searchLabel)
 	m:SetFrameLevel(anchor:GetFrameLevel()+20)
 	m.owner=anchor
 	m:SetScript("OnUpdate",function(self) if self.owner and not self.owner:IsVisible() then self:Hide() end end)
-	m:ClearAllPoints(); m:SetPoint("TOPLEFT",anchor,"BOTTOMLEFT",0,-4); m:Show(); m.Refresh(); m.search:SetFocus()
+	m:ClearAllPoints(); m:SetPoint("TOPLEFT",anchor,"BOTTOMLEFT",0,-4); m:Show(); m.Refresh(initialSearch); m.search:SetFocus()
 end
 
 -- Reusable title flourishes; the text always owns a separate bounded region.

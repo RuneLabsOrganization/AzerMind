@@ -4,12 +4,15 @@
 ## Author: AzerMind contributors; original wow-ai by chelinho139
 ## Version: 0.5.0
 ## SavedVariables: AzerMindDB, AzerMindMapDB, AzerMindItemsDB
-## OptionalDeps: AzerMind_Nodes, AHledger, GearQuestForever, ForeverDungeonJournal, RXPGuides
+## OptionalDeps: AzerMind_Nodes, AHledger, GearQuestForever, ForeverDungeonJournal, RXPGuides, Questie, TomTom, Auctionator, Syndicator, AtlasLootClassic
 
 Codec.lua
 Inbox.lua
 Theme.lua
 AzerMind.lua
+QuestReputationFactions.lua
+ContextSync.lua
+SessionXP.lua
 TalentContext.lua
 ActionBarContext.lua
 Links.lua
@@ -18,6 +21,8 @@ Quests.lua
 Catalog.lua
 Auction.lua
 Items.lua
+AutocompleteSearch.lua
+Autocomplete.lua
 InstancesData.lua
 Instances.lua
 GearQuestContext.lua
@@ -27,3 +32,5 @@ RestedXPContext.lua
 RouteQuestContext.lua
 RouteContext.lua
 Map.lua
+Connected.lua
+Bench.lua

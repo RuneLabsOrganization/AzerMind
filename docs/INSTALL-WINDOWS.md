@@ -1,5 +1,7 @@
 # Installing on Windows
 
+> **Advanced / source installation reference.** This document describes the manual Node.js bridge, not the CurseForge + packaged Client flow. Player-facing Windows, macOS, Linux and agent preparation guides are maintained in [the website guides](../website/guides.html). Packaged Client installation remains subject to release validation.
+
 A start-to-finish walkthrough for a fresh Windows machine, ending with the `azermind` command available in any terminal. Coming from wow-claude, the project's old name? See [Upgrading from wow-claude](#upgrading-from-wow-claude). The short version is in the [README](../README.md); this page spells out every step and what can go wrong.
 
 ## 1. Prerequisites

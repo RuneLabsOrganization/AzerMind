@@ -9,6 +9,24 @@ const { spawnSync } = require('child_process');
 const P = require('../bridge/protocol');
 const { AGENTS } = require('../bridge/agents');
 
+test('both legacy installs and completed catalog updates allow bridge startup', t => {
+  const { catalogReady } = require('../bridge/ownership');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'azermind-journal-'));
+  t.after(() => fs.rmSync(root, {recursive:true, force:true}));
+  assert.equal(catalogReady(root), true);
+  const recovery = path.join(root, '.azermind-catalog');
+  fs.mkdirSync(recovery);
+  const file = path.join(recovery, 'state.json');
+  for (const [content, expected] of [
+    ['truncated{', false],
+    [JSON.stringify({schema:1, current:'a'.repeat(64), pending:true}), false],
+    [JSON.stringify({schema:1, current:'a'.repeat(64)}), true],
+  ]) {
+    fs.writeFileSync(file, content);
+    assert.equal(catalogReady(root), expected);
+  }
+});
+
 // Run the real context persistence path with an isolated bridge/config/game tree.
 // A deliberately absent project makes the job exit before launching any agent.
 function contextBridge(t) {

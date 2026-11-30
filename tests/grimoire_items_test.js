@@ -19,6 +19,52 @@ function fixture(t){
  `);
  return vm;
 }
+
+test('incremental observations preserve item modifiers, report known removals and isolate bag consent', t => {
+ const vm = boot(t);
+ vm.run(`
+  local function observe(options, bags)
+    local result = {}
+    AzerMind.GameContext(options or {}, bags or "off", result, 2)
+    return result
+  end
+  local neck = "|cffffffff|Hitem:7722:17:0|h[Necklace]|h|r"
+  GetInventoryItemLink=function(_, i) return i==2 and neck or nil end
+  GetInventoryItemID=function(_, i) return i==2 and neck and 7722 or nil end
+  local equipped = observe({equipment=true}).equipment
+  assert(equipped:find("Neck: item:7722:17:0",1,true) and equipped:find("Head: empty",1,true))
+  neck = nil
+  assert(observe({equipment=true}).equipment:find("Neck: empty",1,true))
+  GetInventoryItemTexture=function(_, i) return i == 2 and 123 or nil end
+  local result = observe({equipment=true})
+  assert(result._incomplete.equipment and result.equipment == nil)
+  local amount, queried = 3, 0
+  C_Container = {
+    GetContainerNumSlots=function(bag) queried=queried+1; return bag==0 and 5 or 0 end,
+    GetContainerItemInfo=function(bag, slot)
+      if bag==0 and slot==3 and amount>0 then return {stackCount=amount, itemID=12,
+        hyperlink="|cffffffff|Hitem:12:27|h[Potion]|h|r"} end
+    end}
+  assert(observe({}).inventory==nil and queried==0)
+  assert(observe({},"full").inventory:find("Bag 0 slot 3: Potion x3 item:12:27",1,true))
+  amount=1
+  local summary = observe({},"summary").inventory
+  assert(summary:find("Potion x1",1,true) and not summary:find("slot") and not summary:find("item:"))
+  amount=0
+  assert(observe({},"full").inventory:find("Bags are empty.",1,true))
+  C_Container.GetContainerItemID=function(bag,slot) return slot==3 and 12 or nil end
+  assert(observe({},"full")._incomplete.inventory)
+  C_Container.GetContainerNumSlots=function() error("unavailable") end
+  assert(observe({},"summary")._incomplete.inventory)
+  local hits=0
+  GetZoneText=function() hits=hits+1 end
+  GetBuildInfo=function() hits=hits+1 end
+  UnitName=function() hits=hits+1 end
+  STUB.money=0
+  local progress=observe({progress=true}).progress
+  assert(progress:find("Money (copper): 0",1,true) and progress:find("XP: 1234/5000",1,true) and hits==0)
+ `);
+});
 test('item tree separates family and subtype IDs, expands without losing filters and retains unknowns',t=>{
  const vm=fixture(t);
  vm.run(`

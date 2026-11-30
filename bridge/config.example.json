@@ -9,6 +9,7 @@
   "presenceMax": 2000,
   "presenceIntervalMs": 30000,
   "maxParallel": 3,
+  "gameTools": true,
   "capture": {
     "enabled": true,
     "processName": "Wow",

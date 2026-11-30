@@ -2,14 +2,12 @@
 package models
 
 import (
-	"context"
+	_ "embed"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/mateusmaaia/AzerMind-wow/client-go/internal/agents"
 	"github.com/mateusmaaia/AzerMind-wow/client-go/internal/config"
@@ -17,6 +15,8 @@ import (
 )
 
 var modelID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_./:@+\[\]-]{0,199}$`)
+var codexID = regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,100}$`)
+var modelColumns = regexp.MustCompile(`^(\S+)(?:\s{2,}|\t+)(\S.*)$`)
 var efforts = map[string][]string{
 	"codex":  {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
 	"claude": {"low", "medium", "high", "xhigh", "max"},
@@ -25,26 +25,16 @@ var efforts = map[string][]string{
 	"hermes": {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
 }
 
-func list(name string, values ...string) []protocol.Model {
-	rows := make([]protocol.Model, 0, len(values))
-	for _, v := range values {
-		rows = append(rows, protocol.Model{Model: v, Name: v})
+//go:embed compatibility.json
+var compatibilityJSON []byte
+var compatibility = func() map[string][]protocol.Model {
+	var c map[string][]protocol.Model
+	if err := json.Unmarshal(compatibilityJSON, &c); err != nil {
+		panic(err)
 	}
-	return rows
-}
-func compatible(id string) []protocol.Model {
-	switch id {
-	case "claude":
-		return list(id, "opus", "sonnet", "haiku", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-4-8", "claude-sonnet-4-6")
-	case "grok":
-		return list(id, "grok-build", "grok-4.7")
-	case "agy":
-		return list(id, "gemini-4-argon-high", "gemini-4-argon-medium", "gemini-3.8-flash-high", "gemini-3.8-flash-medium")
-	case "hermes":
-		return list(id, "opus", "sonnet", "kimi")
-	}
-	return nil
-}
+	return c
+}()
+
 func ValidID(s string) bool { return modelID.MatchString(s) }
 func ValidEffort(id, effort string) bool {
 	if effort == "" {
@@ -68,6 +58,15 @@ func Parse(output []byte) []protocol.Model {
 			rows = data.Models
 			if len(rows) == 0 {
 				rows = data.Data
+			}
+		}
+	}
+	if len(rows) == 0 {
+		columns := modelColumns
+		for _, line := range strings.Split(string(output), "\n") {
+			m := columns.FindStringSubmatch(strings.TrimSpace(line))
+			if len(m) > 0 && m[1] != "model-id" && strings.ContainsAny(m[1], "-/.:") && !strings.HasPrefix(m[1], "http") {
+				rows = append(rows, protocol.Model{Model: m[1], Name: m[2]})
 			}
 		}
 	}
@@ -111,7 +110,8 @@ func CodexCache() []protocol.Model {
 		if !ValidID(m.Slug) || m.Visibility == "hide" || m.Slug == "codex-auto-review" {
 			continue
 		}
-		r := protocol.Model{Model: m.Slug, Name: m.Slug, Efforts: []string{}}
+		known := m.Levels != nil
+		r := protocol.Model{Model: m.Slug, Name: m.Slug, Efforts: []string{}, EffortsKnown: &known}
 		for _, x := range m.Levels {
 			if ValidEffort("codex", x.Effort) {
 				r.Efforts = append(r.Efforts, x.Effort)
@@ -125,74 +125,74 @@ func CodexCache() []protocol.Model {
 	return result
 }
 func Snapshot(c config.Config) (map[string]protocol.AgentSetting, []protocol.Model) {
+	return snapshot(c, nil)
+}
+func snapshot(c config.Config, cache map[string]discovery) (map[string]protocol.AgentSetting, []protocol.Model) {
 	codex := CodexCache()
 	result := map[string]protocol.AgentSetting{}
 	for _, id := range agents.Names {
 		ac := c.Agents[id]
-		models := append([]protocol.Model(nil), compatible(id)...)
-		if id == "codex" {
-			models = codex
+		live := cache[id]
+		base := compatibility[id]
+		source, status := "Compatibility choices (account access not verified)", "compatibility"
+		if len(live.Models) > 0 {
+			base = live.Models
+			source = "Installed provider catalog"
 		}
-		names := map[string]bool{}
-		full := []protocol.Model{}
-		if ac.Model != "" && ValidID(ac.Model) {
-			full = append(full, protocol.Model{Model: ac.Model, Name: ac.Model})
-			names[ac.Model] = true
-		}
-		for _, m := range models {
-			if !names[m.Model] {
-				full = append(full, m)
-				names[m.Model] = true
-			}
-		}
-		for _, m := range ac.Models {
-			if ValidID(m.Model) && !names[m.Model] {
-				full = append(full, m)
-				names[m.Model] = true
-			}
-		}
-		status := "compatibility"
 		if id == "codex" && len(codex) > 0 {
+			base = codex
+			source = "Local account catalog"
 			status = "local"
 		}
-		result[id] = protocol.AgentSetting{Model: ac.Model, Reasoning: ac.Reasoning, Efforts: efforts[id], Models: full, CatalogStatus: status, CatalogSource: "Compatibility choices (account access not verified)"}
+		if len(ac.Models) > 0 && status == "compatibility" {
+			status = "configured"
+			source = "Configured and compatibility choices"
+		}
+		if live.Status != "" {
+			status = live.Status
+		}
+		seen := map[string]bool{}
+		all := append(append([]protocol.Model{}, ac.Models...), base...)
+		if ac.Model != "" {
+			all = append(all, protocol.Model{Model: ac.Model, Name: ac.Model})
+		}
+		var rows []protocol.Model
+		for _, m := range all {
+			if !ValidID(m.Model) || seen[m.Model] {
+				continue
+			}
+			seen[m.Model] = true
+			if m.EffortsKnown == nil || (id == "grok" && !live.EffortFlag) {
+				k := false
+				m.EffortsKnown = &k
+			}
+			if id == "grok" && !live.EffortFlag {
+				m.Efforts = nil
+			}
+			m.Name = strings.Map(func(r rune) rune {
+				if r < 32 || r == '|' {
+					return -1
+				}
+				return r
+			}, m.Name)
+			if len([]rune(m.Name)) > 100 {
+				m.Name = string([]rune(m.Name)[:100])
+			}
+			if m.Model == ac.Model {
+				rows = append([]protocol.Model{m}, rows...)
+			} else if len(rows) < 80 {
+				rows = append(rows, m)
+			}
+		}
+		result[id] = protocol.AgentSetting{Model: ac.Model, Reasoning: ac.Reasoning, Efforts: efforts[id], Models: rows[:min(len(rows), 80)], CatalogStatus: status, CatalogSource: source, EffortFlag: live.EffortFlag}
 	}
 	return result, codex
-}
-func Refresh(ctx context.Context, c config.Config) (map[string]protocol.AgentSetting, []protocol.Model) {
-	settings, codex := Snapshot(c)
-	for _, id := range []string{"grok", "agy"} {
-		ac := c.Agents[id]
-		cmd := ac.Path
-		if cmd == "" {
-			cmd = id
-		}
-		if _, err := exec.LookPath(cmd); err != nil {
-			continue
-		}
-		probeCtx, cancel := context.WithTimeout(ctx, 3500*time.Millisecond)
-		out, err := exec.CommandContext(probeCtx, cmd, "models").Output()
-		cancel()
-		if err != nil {
-			continue
-		}
-		models := Parse(out)
-		if len(models) == 0 {
-			continue
-		}
-		s := settings[id]
-		s.Models = models
-		s.CatalogStatus = "discovered"
-		s.CatalogSource = "Installed provider catalog"
-		settings[id] = s
-	}
-	return settings, codex
 }
 func Validate(id, model, reasoning string, settings map[string]protocol.AgentSetting) error {
 	if !agents.IsAgent(id) {
 		return &ValidationError{"Invalid agent."}
 	}
-	if model != "" && !ValidID(model) {
+	if model != "" && (!ValidID(model) || (id == "codex" && !codexID.MatchString(model))) {
 		return &ValidationError{"Invalid model identifier."}
 	}
 	if !ValidEffort(id, reasoning) {
@@ -200,6 +200,9 @@ func Validate(id, model, reasoning string, settings map[string]protocol.AgentSet
 	}
 	if reasoning != "" {
 		s := settings[id]
+		if id == "grok" && !s.EffortFlag {
+			return &ValidationError{"Grok CLI has not reported support for --effort. Refresh models."}
+		}
 		for _, m := range s.Models {
 			if m.Model == model && m.EffortsKnown != nil && *m.EffortsKnown {
 				found := false

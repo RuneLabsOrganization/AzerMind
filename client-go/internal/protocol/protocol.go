@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"hash/adler32"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -25,26 +26,31 @@ const ContextPartial = "[Game context partial: truncated by bridge at 14000 UTF-
 var digit = regexp.MustCompile(`^\d+$`)
 var partSession = regexp.MustCompile(`^[a-zA-Z0-9]{1,128}$`)
 var fragmentHex = regexp.MustCompile(`^[a-fA-F0-9]+$`)
+var fragmentMeta = regexp.MustCompile(`^(\d+)/(\d+)/([0-9a-f]{8})$`)
 
 type Job struct {
-	Session     string   `json:"session"`
-	Chat        string   `json:"chat"`
-	ID          int      `json:"id"`
-	CWD         string   `json:"cwd"`
-	Name        string   `json:"name,omitempty"`
-	Text        string   `json:"text"`
-	Via         string   `json:"via"`
-	ContextText *string  `json:"ctx,omitempty"`
-	NewSession  bool     `json:"newSession,omitempty"`
-	Hello       bool     `json:"hello,omitempty"`
-	Forget      bool     `json:"forget,omitempty"`
-	HasContext  bool     `json:"context,omitempty"`
-	Settings    bool     `json:"settings,omitempty"`
-	Cancel      int      `json:"cancel,omitempty"`
-	Allow       []string `json:"allow,omitempty"`
-	Agent       string   `json:"agent,omitempty"`
-	Model       string   `json:"model,omitempty"`
-	Reasoning   string   `json:"reasoning,omitempty"`
+	Evidence     string   `json:"-"` // Question-specific observations captured when its context was admitted.
+	Benchmark    bool     `json:"bench,omitempty"`
+	ProviderMS   *int64   `json:"-"` // Set locally after a provider turn.
+	ReceivedAtMS int64    `json:"-"` // Local time of submission of the fully decoded job.
+	Session      string   `json:"session"`
+	Chat         string   `json:"chat"`
+	ID           int      `json:"id"`
+	CWD          string   `json:"cwd"`
+	Name         string   `json:"name,omitempty"`
+	Text         string   `json:"text"`
+	Via          string   `json:"via"`
+	ContextText  *string  `json:"ctx,omitempty"`
+	NewSession   bool     `json:"newSession,omitempty"`
+	Hello        bool     `json:"hello,omitempty"`
+	Forget       bool     `json:"forget,omitempty"`
+	HasContext   bool     `json:"context,omitempty"`
+	Settings     bool     `json:"settings,omitempty"`
+	Cancel       int      `json:"cancel,omitempty"`
+	Allow        []string `json:"allow,omitempty"`
+	Agent        string   `json:"agent,omitempty"`
+	Model        string   `json:"model,omitempty"`
+	Reasoning    string   `json:"reasoning,omitempty"`
 }
 
 func ChatKey(job Job) string {
@@ -72,6 +78,8 @@ func ParseFlags(raw string) Job {
 	j := Job{}
 	for _, tok := range strings.Split(raw, ";") {
 		switch tok {
+		case "bench":
+			j.Benchmark = true
 		case "n":
 			j.NewSession = true
 		case "h":
@@ -152,9 +160,11 @@ func JobsFromStrip(headerID int, payload string) []Job {
 }
 
 type assembly struct {
-	count int
-	parts map[int]string
-	at    time.Time
+	count    int
+	checksum string
+	bytes    int
+	parts    map[int]string
+	at       time.Time
 }
 type Assembler struct {
 	mu      sync.Mutex
@@ -176,19 +186,38 @@ func (a *Assembler) AddAt(payload string, now time.Time) (string, bool) {
 			delete(a.pending, k)
 		}
 	}
-	if !strings.HasPrefix(payload, "F1"+FieldSep) {
+	version2 := strings.HasPrefix(payload, "F2"+FieldSep)
+	if !version2 && !strings.HasPrefix(payload, "F1"+FieldSep) {
 		return payload, true
 	}
 	p := strings.Split(payload, FieldSep)
-	if len(p) != 6 || !partSession.MatchString(p[1]) || !digit.MatchString(p[2]) || !fragmentHex.MatchString(p[5]) || len(p[5]) < 2 || len(p[5]) > 5000 || len(p[5])%2 != 0 {
+	if (version2 && len(p) != 5) || (!version2 && len(p) != 6) || !partSession.MatchString(p[1]) || !digit.MatchString(p[2]) || p[2][0] == '0' {
 		return "", false
 	}
-	part, e1 := strconv.Atoi(p[3])
-	count, e2 := strconv.Atoi(p[4])
+	if _, err := strconv.ParseUint(p[2], 10, 53); err != nil {
+		return "", false
+	}
+	chunk := p[len(p)-1]
+	if len(chunk) < 2 || len(chunk) > 5000 || len(chunk)%2 != 0 || !fragmentHex.MatchString(chunk) {
+		return "", false
+	}
+	partText, countText, checksum := p[3], p[4], ""
+	if version2 {
+		meta := fragmentMeta.FindStringSubmatch(p[3])
+		if meta == nil {
+			return "", false
+		}
+		partText, countText, checksum = meta[1], meta[2], meta[3]
+	}
+	if !digit.MatchString(partText) || !digit.MatchString(countText) {
+		return "", false
+	}
+	part, e1 := strconv.Atoi(partText)
+	count, e2 := strconv.Atoi(countText)
 	if e1 != nil || e2 != nil || count < 2 || count > 80 || part < 1 || part > count {
 		return "", false
 	}
-	key := p[1] + ":" + p[2]
+	key := p[0] + ":" + p[1] + ":" + p[2]
 	v, exists := a.pending[key]
 	if !exists {
 		if len(a.pending) >= 32 {
@@ -202,16 +231,21 @@ func (a *Assembler) AddAt(payload string, now time.Time) (string, bool) {
 			}
 			delete(a.pending, oldest)
 		}
-		v = &assembly{count: count, parts: make(map[int]string), at: now}
+		v = &assembly{count: count, checksum: checksum, parts: make(map[int]string), at: now}
 		a.pending[key] = v
 	}
-	if v.count != count {
+	if v.count != count || v.checksum != checksum {
 		return "", false
 	}
-	if old, ok := v.parts[part]; ok && old != p[5] {
+	if _, ok := v.parts[part]; ok {
 		return "", false
 	}
-	v.parts[part] = p[5]
+	v.bytes += len(chunk) / 2
+	if v.bytes > 65000 {
+		delete(a.pending, key)
+		return "", false
+	}
+	v.parts[part] = chunk
 	if len(v.parts) != count {
 		return "", false
 	}
@@ -234,7 +268,10 @@ func (a *Assembler) AddAt(payload string, now time.Time) (string, bool) {
 	delete(a.pending, key)
 	value := b.String()
 	fields := strings.Split(value, FieldSep)
-	if !utf8.ValidString(value) || len(fields) < 3 || fields[0] != p[1] || fields[2] != p[2] {
+	if version2 && fmt.Sprintf("%08x", adler32.Checksum([]byte(value))) != checksum {
+		return "", false
+	}
+	if !utf8.ValidString(value) || strings.Contains(value, RecordSep) || len(fields) < 3 || fields[0] != p[1] || fields[2] != p[2] {
 		return "", false
 	}
 	return value, true
@@ -279,6 +316,7 @@ func ParseOutbox(src string) (Job, bool) {
 	j.Chat, _ = fieldQuoted(b, "chat")
 	j.Text, _ = hexField(b, "text")
 	j.CWD, _ = hexField(b, "cwd")
+	j.Benchmark = regexp.MustCompile(`\["bench"\]\s*=\s*true`).MatchString(b)
 	j.NewSession = regexp.MustCompile(`\["newSession"\]\s*=\s*true`).MatchString(b)
 	if v, ok := hexField(b, "ctx"); ok {
 		j.ContextText = &v
@@ -364,34 +402,44 @@ type Defaults struct {
 	Reasoning string `json:"reasoning"`
 }
 type Reply struct {
-	Chat    string
-	ID      int
-	Status  string
-	Text    string
-	CWD     string
-	Session string
-	Agent   string
-	Summary string
-	Denied  []string
+	ContextDigest  [32]byte `json:"-"` // in-memory identity of the accepted frame, omitted from wire and disk
+	AckReadyAtMS   int64    `json:"ackReadyAtMs,omitempty"`
+	ContextApplied *bool    `json:"contextApplied,omitempty"`
+	AddonSession   string   `json:"addonSession,omitempty"`
+	ReceivedAtMS   int64    `json:"receivedAtMs,omitempty"`
+	ReadyAtMS      int64    `json:"readyAtMs,omitempty"`
+	ProviderMS     *int64   `json:"providerMs,omitempty"`
+	Macros         []Macro  `json:"macros,omitempty"`
+	Chat           string   `json:"chat"`
+	ID             int      `json:"id"`
+	Status         string   `json:"status"`
+	Text           string   `json:"text"`
+	CWD            string   `json:"cwd,omitempty"`
+	Session        string   `json:"session,omitempty"`
+	Agent          string   `json:"agent,omitempty"`
+	Summary        string   `json:"summary,omitempty"`
+	Denied         []string `json:"denied,omitempty"`
 }
 type RestoreMessage struct {
-	Role  string
-	ID    int
-	Time  int64
-	Agent string
-	Text  string
+	Role  string `json:"role"`
+	ID    int    `json:"id"`
+	Time  int64  `json:"t"`
+	Agent string `json:"agent,omitempty"`
+	Text  string `json:"text"`
 }
 type RestoreChat struct {
-	ID       string
-	Name     string
-	CWD      string
-	Messages []RestoreMessage
+	ID       string           `json:"id"`
+	Name     string           `json:"name"`
+	CWD      string           `json:"cwd"`
+	Messages []RestoreMessage `json:"messages"`
 }
 type Restore struct {
 	Token string
 	Chats []RestoreChat
 }
 type LuaOptions struct {
+	Map           *RouteMap
+	MapExpires    time.Time
 	Now           time.Time
 	CWD           string
 	Agent         string
@@ -418,6 +466,11 @@ func LuaTable(global string, replies []Reply, opt LuaOptions) string {
 	var b strings.Builder
 	fmt.Fprintln(&b, "-- Written by the azermind bridge. Do not edit by hand.")
 	fmt.Fprintf(&b, "%s = {\n\tts = %s,\n\tnow = %d,\n\tcwd = %s,\n\tagent = %s,\n\tagents = { %s },\n", global, LuaStr(now.Format("2006-01-02T15:04:05.000Z")), now.Unix(), LuaStr(opt.CWD), LuaStr(opt.Agent), luaList(opt.Agents))
+	fmt.Fprintln(&b, `	protocol = { version = 2, fragmentChecksum = "adler32", contextSchema = 2, stripProfile = 2, reputationContext = true },`)
+	fmt.Fprintln(&b, "\tstripProfile = 2,")
+	// Older addons check this field for exact equality. The negotiated version
+	// lives inside protocol so these clients retain structured context and tools.
+	fmt.Fprintln(&b, "\tcontextSchema = 1,")
 	fmt.Fprint(&b, "\tcodexModels = { ")
 	for _, m := range opt.CodexModels {
 		fmt.Fprintf(&b, "{ model = %s, efforts = { %s } }, ", LuaStr(m.Model), luaList(m.Efforts))
@@ -446,15 +499,34 @@ func LuaTable(global string, replies []Reply, opt LuaOptions) string {
 	fmt.Fprintf(&b, "\taiDefaults = { agent = %s, model = %s, reasoning = %s },\n\treplies = {\n", LuaStr(opt.AIDefaults.Agent), LuaStr(opt.AIDefaults.Model), LuaStr(opt.AIDefaults.Reasoning))
 	for _, r := range replies {
 		fmt.Fprintf(&b, "\t\t{ chat = %s, id = %d, status = %s, text = %s, cwd = %s, session = %s, agent = %s,", LuaStr(r.Chat), r.ID, LuaStr(r.Status), LuaStr(r.Text), LuaStr(r.CWD), LuaStr(r.Session), LuaStr(r.Agent))
+		if r.ProviderMS != nil && *r.ProviderMS >= 0 {
+			fmt.Fprintf(&b, " providerMs = %d,", *r.ProviderMS)
+		}
+		if r.ReceivedAtMS > 0 && r.ReadyAtMS >= r.ReceivedAtMS {
+			fmt.Fprintf(&b, " receivedAtMs = %d, readyAtMs = %d,", r.ReceivedAtMS, r.ReadyAtMS)
+		}
+		if r.ReceivedAtMS > 0 && r.AckReadyAtMS >= r.ReceivedAtMS {
+			fmt.Fprintf(&b, " receivedAtMs = %d, ackReadyAtMs = %d,", r.ReceivedAtMS, r.AckReadyAtMS)
+		}
+		if r.ContextApplied != nil {
+			fmt.Fprintf(&b, " contextApplied = %t,", *r.ContextApplied)
+		}
+		if r.AddonSession != "" {
+			fmt.Fprintf(&b, " addonSession = %s,", LuaStr(r.AddonSession))
+		}
 		if r.Summary != "" {
 			fmt.Fprintf(&b, " summary = %s,", LuaStr(r.Summary))
 		}
+		writeMacros(&b, r.Macros)
 		if len(r.Denied) > 0 {
 			fmt.Fprintf(&b, " denied = { %s },", luaList(r.Denied))
 		}
 		fmt.Fprintln(&b, " },")
 	}
 	fmt.Fprintln(&b, "\t},")
+	if opt.MapExpires.After(now) {
+		opt.Map.writeLua(&b)
+	}
 	if r := opt.Restore; r != nil {
 		fmt.Fprintf(&b, "\trestore = { token = %s, chats = {\n", LuaStr(r.Token))
 		for _, c := range r.Chats {

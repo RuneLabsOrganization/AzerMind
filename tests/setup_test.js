@@ -68,6 +68,13 @@ test('a fresh install prefers Forever over a leftover beta folder', t => {
     const name='AzerMind_Data_'+part;
     assert.ok(fs.existsSync(path.join(forever,'Interface','AddOns',name,name+'.toc')), 'lazy module '+name+' is installed');
   }
+  const installed = path.join(cfg.addonDir, 'AzerMind');
+  const vm = require('./helpers/grimoire-vm')(t, installed);
+  for (const callable of ['ContextPacket', 'AskCursor', 'SearchChatHistory', 'FlushContextEvents']) {
+    assert.equal(vm.value('type(AzerMind.' + callable + ')'), 'function', callable);
+  }
+  const index = path.join('AzerMind_Data', 'Knowledge.json.gz');
+  assert.deepEqual(fs.readFileSync(path.join(cfg.addonDir, index)), fs.readFileSync(path.join(REPO, 'addon', index)));
   assert.equal(slots(beta), 0);
 });
 

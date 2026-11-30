@@ -2,7 +2,9 @@ package protocol
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -94,6 +96,49 @@ func TestAssemblerLimitsAndIdentity(t *testing.T) {
 		p = strings.Replace(p, "F1\x1fs\x1f", "F1\x1fforged\x1f", 1)
 		if _, ok := a.Add(p); ok {
 			t.Fatal("accepted forged identity")
+		}
+	}
+}
+
+func TestProtocol2SharedFixture(t *testing.T) {
+	var f struct {
+		Fields         []string
+		Unit, Checksum string
+		Repeat, Pieces int
+	}
+	raw, err := os.ReadFile("../../../tests/fixtures/transport-v2.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	record := strings.Join(append(f.Fields, strings.Repeat(f.Unit, f.Repeat)), FieldSep)
+	a := NewAssembler()
+	for _, checksum := range []string{"00000000", f.Checksum} {
+		for i := f.Pieces - 1; i >= 0; i-- {
+			chunk := record[i*1100 : min(len(record), (i+1)*1100)]
+			frame := strings.Join([]string{"F2", f.Fields[0], f.Fields[2], fmt.Sprintf("%d/%d/%s", i+1, f.Pieces, checksum), hex.EncodeToString([]byte(chunk))}, FieldSep)
+			got, ok := a.Add(frame)
+			if i != 0 || checksum != f.Checksum {
+				if ok {
+					t.Fatal("incomplete or corrupt record delivered")
+				}
+				continue
+			}
+			if !ok || got != record {
+				t.Fatal("valid record was lost")
+			}
+			jobs := JobsFromStrip(801, got)
+			if len(jobs) != 1 || jobs[0].ID != 801 || jobs[0].Text != strings.Repeat(f.Unit, f.Repeat) {
+				t.Fatal("request mismatch")
+			}
+		}
+	}
+	inbox := LuaTable("AzerMind_Inbox", nil, LuaOptions{})
+	for _, capability := range []string{`fragmentChecksum = "adler32"`, "reputationContext = true"} {
+		if !strings.Contains(inbox, capability) {
+			t.Fatalf("capability missing from reload inbox: %s", capability)
 		}
 	}
 }

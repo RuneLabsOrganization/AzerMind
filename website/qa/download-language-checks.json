@@ -1,0 +1,110 @@
+[
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Download for macOS",
+    "clientHref": null,
+    "lang": "en-US",
+    "notice": "No Client has been published in this channel yet.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 360,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Baixar para macOS",
+    "clientHref": null,
+    "lang": "pt-BR",
+    "notice": "Ainda não há um Client publicado neste canal.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 360,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Descargar para macOS",
+    "clientHref": null,
+    "lang": "es-ES",
+    "notice": "Todavía no hay un Client publicado en este canal.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 360,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Download for macOS",
+    "clientHref": null,
+    "lang": "en-US",
+    "notice": "No Client has been published in this channel yet.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 768,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Baixar para macOS",
+    "clientHref": null,
+    "lang": "pt-BR",
+    "notice": "Ainda não há um Client publicado neste canal.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 768,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Descargar para macOS",
+    "clientHref": null,
+    "lang": "es-ES",
+    "notice": "Todavía no hay un Client publicado en este canal.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 768,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Download for macOS",
+    "clientHref": null,
+    "lang": "en-US",
+    "notice": "No Client has been published in this channel yet.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 1440,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Baixar para macOS",
+    "clientHref": null,
+    "lang": "pt-BR",
+    "notice": "Ainda não há um Client publicado neste canal.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 1440,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  },
+  {
+    "addonDisabled": "true",
+    "architecture": "arm64",
+    "button": "Descargar para macOS",
+    "clientHref": null,
+    "lang": "es-ES",
+    "notice": "Todavía no hay un Client publicado en este canal.",
+    "overflow": false,
+    "platform": "macos",
+    "width": 1440,
+    "note": "Panel scrollWidth includes the ornamental corner; children checked separately with no overflow."
+  }
+]

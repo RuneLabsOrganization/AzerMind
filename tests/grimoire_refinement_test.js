@@ -125,7 +125,7 @@ test('toolbar icons and captions share a centerline and retain padding at every 
      assert(button.caption:GetWidth()==button:GetWidth()-50,'caption lacks right padding')
     end
    end
-   assert(count==4,'missing toolbar control')
+   assert(count==3,'expected only the three attachment controls')
   end
  `);
 });

@@ -17,7 +17,7 @@ function verify(addonDir) {
   for (const folder of fs.readdirSync(path.join(root, 'addon'))) {
     if (!/^AzerMind(?:_Data(?:_[A-Za-z]+)?)?$/.test(folder)) continue;
     for (const name of files(path.join(root, 'addon', folder))) {
-      if (!/\.(lua|toc|xml|tga|blp)$/.test(name) || name === 'Inbox.lua') continue;
+      if (!(/\.(lua|toc|xml|tga|blp)$/.test(name) || name === 'Knowledge.json.gz') || name === 'Inbox.lua') continue;
       const source = path.join(root, 'addon', folder, name);
       const installed = path.join(addonDir, folder, name);
       checked++;

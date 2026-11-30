@@ -5,4 +5,7 @@
 	<Binding name="AZERMIND_NEW_CHAT" category="BINDING_HEADER_AZERMIND">
 		AzerMind.NewChat()
 	</Binding>
+	<Binding name="AZERMIND_ASK_CURSOR" category="BINDING_HEADER_AZERMIND">
+		AzerMind.AskCursor()
+	</Binding>
 </Bindings>

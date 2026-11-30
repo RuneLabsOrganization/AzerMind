@@ -307,7 +307,7 @@ function AzerMind.ShowContextSettings()
 	if not contextPanel then
 		local p = CreateFrame("Frame", "AzerMindContextSettings", AzerMindFrame, "BackdropTemplate")
 		contextPanel = p
-		p:SetSize(600, 470); p:SetPoint("CENTER", AzerMindFrame, "CENTER")
+		p:SetSize(600, 498); p:SetPoint("CENTER", AzerMindFrame, "CENTER")
 		p:SetFrameStrata("FULLSCREEN_DIALOG"); p:SetFrameLevel(AzerMindFrame:GetFrameLevel() + 100)
 		p:EnableMouse(true); p:SetClampedToScreen(true); PrepareSettingsPage(p,"character")
 		Label(p, "Share character context", 20, -18, "GameFontNormalLarge")
@@ -337,9 +337,9 @@ function AzerMind.ShowContextSettings()
 			if p.status and p.dirty then p.status:SetText("Unsaved changes.") end
 		end
 		p.presets={
-			Button(p, "Basic", 104, 24, -112, function() p.options = AzerMind.ContextOptions("basic"); p.dirty=true; Refresh() end),
-			Button(p, "All available", 130, 136, -112, function() p.options = AzerMind.ContextOptions("full"); p.dirty=true; Refresh() end),
-			Button(p, "Clear selection", 140, 274, -112, function() p.options = {}; p.dirty=true; Refresh() end)
+			Button(p, "Basic", 104, 24, -112, function() p.options = AzerMind.ContextOptions("basic"); p.inventoryMode="off"; p.dirty=true; Refresh() end),
+			Button(p, "All available", 130, 136, -112, function() p.options = AzerMind.ContextOptions("full"); p.inventoryMode="full"; p.dirty=true; Refresh() end),
+			Button(p, "Clear selection", 140, 274, -112, function() p.options = {}; p.inventoryMode="off"; p.dirty=true; Refresh() end)
 		}
 		for i, field in ipairs(AzerMind.ContextCategories) do
 			local key, caption = field[1], field[2]
@@ -350,26 +350,25 @@ function AzerMind.ShowContextSettings()
 				Refresh()
 			end)
 		end
+		Theme.Tooltip(p.checks.reputation, "Faction reputation", "Share observed faction standings and points so AzerMind can compare quest requirements. Unreported factions remain unknown.")
 		p.inventorySelector=Theme.Selector(p,"Inventory (Bags)",260,{
 			{key="off",label="Off"},{key="summary",label="Summary: names and counts"},{key="full",label="Full: links and details"}
 		},p.inventoryMode or "off",function(option)
 			p.inventoryMode=option.key; p.dirty=true; Refresh()
 		end)
-		p.inventorySelector:SetPoint("TOPLEFT",p,"TOPLEFT",20,-320)
-		Theme.Tooltip(p.inventorySelector,"Automatic bag sharing","Off is the default. Summary sends item names and counts. Full also sends item links and metadata. Equipped items and bank contents are excluded.")
-		local help = Label(p, "Inventory is opt-in. Snapshots update only when contents change. The preview marks missing data and size limits.", 20, -359)
+		p.inventorySelector:SetPoint("TOPLEFT",p,"TOPLEFT",20,-348)
+		Theme.Tooltip(p.inventorySelector,"Automatic bag sharing","Full shares item names, counts, links and details from your bags. Choose Summary for names and counts, or Off to keep bags private.")
+		local help = Label(p, "New profiles start with all categories and full bag details. Uncheck any category or turn off automatic sharing, then click Save.", 20, -387)
 		help:SetWidth(560); help:SetJustifyH("LEFT")
-		p.status=Label(p,"",24,-404); p.status:SetWidth(572); p.status:SetJustifyH("LEFT")
-		Button(p, "Preview", 110, 20, -414, function()
-			AzerMind.ShowCopy(p.enabled and AzerMind.GameContext(p.options,p.inventoryMode) or "Automatic character context sharing is off.")
-			AzerMindCopy:SetFrameLevel(p:GetFrameLevel() + 20)
+		p.status=Label(p,"",24,-432); p.status:SetWidth(572); p.status:SetJustifyH("LEFT")
+		Button(p, "Preview", 110, 20, -442, function()
+			AzerMind.ShowCopy(p.enabled and AzerMind.GameContext(p.options,p.inventoryMode) or "Automatic character context sharing is off.", "Character context", p)
 		end)
-		Button(p, "Cancel", 100, 346, -414, function()
+		Button(p, "Cancel", 100, 346, -442, function()
             p.options,p.enabled=AzerMind.ContextSettings(); p.inventoryMode=AzerMind.InventoryContextMode(); p.dirty=false; Refresh(); p.status:SetText("Changes canceled.")
         end)
-		p.save=Button(p, "Save", 120, 454, -414, function()
-			AzerMind.SaveContextSettings(p.options, p.enabled)
-			AzerMind.InventoryContextMode(p.inventoryMode)
+		p.save=Button(p, "Save", 120, 454, -442, function()
+			AzerMind.SaveContextSettings(p.options, p.enabled, p.inventoryMode)
 			p.dirty=false; Refresh(); p.status:SetText("Saved. Applies to future messages.")
 		end)
 		Button(p, "X", 26, 554, -14, function() p:Hide() end)
@@ -665,7 +664,7 @@ function AzerMind.ShowCreditsSettings()
         p.creditText = table.concat(text, "\n\n") .. "\n\nFull licenses and source provenance are included with the addon. This is an independent community project."
         local footnote = Label(p, "UI revision 2026-11-15. Full licenses and source notices accompany the addon.", 24, -406)
         footnote:SetWidth(548); footnote:SetJustifyH("LEFT")
-        Button(p, "Copy credits", 130, 300, -430, function() AzerMind.ShowCopy(p.creditText) end)
+        Button(p, "Copy credits", 130, 300, -430, function() AzerMind.CopyText(p.creditText, "Credits", p) end)
         Button(p, "Close", 110, 446, -430, function() p:Hide() end)
     end
     ShowSettingsPage(p)

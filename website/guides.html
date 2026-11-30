@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#21150e">
+  <title>AzerMind — Guias de instalação</title>
+  <meta name="description" content="Guias do AzerMind: addon pelo CurseForge, Client para Windows, macOS e Linux, agentes de IA e ajuda para começar.">
+  <link rel="icon" href="assets/emblem.webp" type="image/webp">
+  <link rel="stylesheet" href="styles.css?v=20261130-1">
+  <link rel="stylesheet" href="grimoire.css?v=20261130-1">
+  <link rel="stylesheet" href="guides.css?v=20261130-1">
+  <script src="guides-i18n.js?v=20261130-1" defer></script>
+  <script src="launch-i18n.js?v=20261130-1" defer></script>
+  <script src="i18n.js?v=20261130-1" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+  <header class="guide-header">
+    <nav class="shell guide-nav" aria-label="Navegação principal">
+      <a class="brand" href="index.html"><span class="brand-emblem"><img src="assets/emblem.webp" width="44" height="44" alt=""></span>AzerMind</a>
+      <div class="language-switcher" role="group" aria-label="Idioma do site">
+        <button type="button" data-lang="en" aria-label="Mudar idioma para inglês" aria-pressed="false">EN</button>
+        <button type="button" data-lang="pt" aria-label="Mudar idioma para português" aria-pressed="true">PT</button>
+        <button type="button" data-lang="es" aria-label="Mudar idioma para espanhol" aria-pressed="false">ES</button>
+      </div>
+      <a href="index.html#download">Voltar aos downloads</a>
+    </nav>
+  </header>
+  <main class="guide-main" id="conteudo">
+    <div class="guide-intro">
+      <span class="kicker">SEU PRIMEIRO CAPÍTULO</span>
+      <h1>Do download à sua primeira conversa</h1>
+      <p>São duas partes: o addon fica no WoW e o AzerMind Client fica aberto no computador. Você também precisa de um agente de IA instalado e autenticado.</p>
+      <nav class="guide-index" aria-label="Seções dos guias"><a href="#addon">Addon</a><a href="#windows">Windows</a><a href="#macos">macOS</a><a href="#linux">Linux / Wine</a><a href="#agents">Agentes de IA</a><a href="#help">Ajuda</a><a href="#advanced">Instalação avançada</a></nav>
+    </div>
+    <p class="guide-status">Guia de pré-lançamento: o link do CurseForge e os pacotes do Client ainda estão em preparação. A instalação completa precisa ser validada em cada sistema antes da publicação. O formato do pacote e suas instruções finais acompanharão a versão publicada.</p>
+
+    <section class="guide-section" id="addon" aria-labelledby="addon-guide-title">
+      <h2 id="addon-guide-title">1. Instale o addon pelo CurseForge</h2>
+      <ol>
+        <li>Feche completamente o World of Warcraft antes da instalação.</li>
+        <li>Na seção de downloads do site, abra o link oficial do AzerMind no CurseForge. Escolha a instalação do WoW Forever, não uma instalação de Retail.</li>
+        <li>Instale o addon e confira se o AzerMind aparece habilitado na lista de AddOns do jogo. Se o CurseForge não reconhecer sua instalação, consulte as instruções da página do addon.</li>
+      </ol>
+      <p>Use o CurseForge para atualizar o addon. Baixe o Client separadamente para conectar a IA ao jogo.</p>
+      <a class="btn btn-outline" href="index.html#download">Ver downloads oficiais</a>
+    </section>
+
+    <section class="guide-section" id="windows" aria-labelledby="windows-guide-title">
+      <h2 id="windows-guide-title">2. Client para Windows</h2>
+      <ol>
+        <li>Nos downloads, escolha Windows. Confira o tipo de processador nas informações do sistema: Intel/AMD usa x64; um computador com processador ARM usa ARM64.</li>
+        <li>Baixe o pacote compatível. Abra o instalador publicado ou extraia o pacote portátil, conforme as instruções que acompanharem a versão.</li>
+        <li>Abra o AzerMind Client e conclua a preparação descrita no pacote. Tenha um agente de IA instalado e autenticado antes de iniciar uma conversa.</li>
+        <li>Mantenha o Client aberto, inicie o WoW Forever em janela ou sem bordas e digite /azermind no jogo.</li>
+      </ol>
+      <p>Se não houver um pacote para seu processador, o site mantém o download indisponível. Escolher outra plataforma não torna o arquivo compatível.</p>
+      <a class="text-link" href="#first-chat">Testar a primeira conversa</a>
+    </section>
+
+    <section class="guide-section" id="macos" aria-labelledby="macos-guide-title">
+      <h2 id="macos-guide-title">2. Client para macOS</h2>
+      <ol>
+        <li>Confira o processador em Sobre Este Mac: Apple Silicon usa ARM64; um Mac com processador Intel usa x64. Um pacote universal pode atender aos dois, se estiver disponível.</li>
+        <li>Escolha macOS nos downloads e baixe o pacote correspondente. Instale ou extraia conforme as instruções da versão publicada.</li>
+        <li>Abra o AzerMind Client e prepare um agente de IA. Se o macOS solicitar permissão de gravação de tela ou automação para a captura do jogo, confira as instruções do pacote e os aplicativos envolvidos.</li>
+        <li>Use o WoW Forever em janela ou sem bordas, mantenha o Client aberto e digite /azermind no jogo.</li>
+      </ol>
+      <p class="guide-note">O suporte do Client não garante que qualquer versão do jogo execute no macOS. A combinação de cliente do WoW, versão do sistema e permissões ainda precisa de validação no Mac.</p>
+      <a class="text-link" href="#first-chat">Testar a primeira conversa</a>
+    </section>
+
+    <section class="guide-section" id="linux" aria-labelledby="linux-guide-title">
+      <h2 id="linux-guide-title">2. Client para Linux / Wine</h2>
+      <ol>
+        <li>Use uma instalação do WoW Forever que já funcione no Wine. O Client deve rodar no Linux, com acesso às pastas dessa instalação do jogo.</li>
+        <li>Escolha Linux nos downloads e selecione x64 ou ARM64 conforme seu processador. Use as instruções do pacote publicado para sua distribuição.</li>
+        <li>Prepare um agente de IA no mesmo ambiente em que o Client será executado. Abra o AzerMind Client antes de entrar no jogo.</li>
+        <li>Execute o jogo em janela ou sem bordas e digite /azermind. Se não houver conexão, confira o ambiente gráfico e o acesso à instalação do Wine.</li>
+      </ol>
+      <p class="guide-note">A captura atual do projeto usa X11. O funcionamento em Wayland e as dependências do pacote final ainda precisam de validação; não presuma suporte a todas as distribuições.</p>
+      <a class="text-link" href="#first-chat">Testar a primeira conversa</a>
+    </section>
+
+    <section class="guide-section" id="agents" aria-labelledby="agents-guide-title">
+      <h2 id="agents-guide-title">Prepare um agente de IA</h2>
+      <p>Você precisa de apenas um agente. O AzerMind usa o programa de terminal do provedor, chamado CLI. Ter uma conta no chat do provedor não instala esse programa no computador.</p>
+      <ol>
+        <li>Escolha um dos agentes abaixo e siga a instalação oficial para seu sistema.</li>
+        <li>Abra o agente diretamente no computador e conclua o login ou a configuração de acesso indicada pelo provedor.</li>
+        <li>Confirme que o agente responde fora do jogo. Depois abra novamente o AzerMind Client e escolha esse agente nas configurações do AzerMind.</li>
+      </ol>
+      <h3>Ainda não tenho um agente</h3><p>Escolha um provedor que funcione no seu sistema e ofereça os modelos de que você precisa. Confira os custos na página dele e instale o programa de terminal (CLI) pelo guia oficial. Você precisa de apenas um.</p><p>AzerMind é código aberto. O agente é instalado à parte; o acesso a modelos e o uso podem exigir plano ou créditos do provedor.</p>
+      <ul class="provider-list">
+        <li><a href="https://developers.openai.com/codex/cli/" target="_blank" rel="noopener noreferrer"><strong>Codex · OpenAI</strong><span>Instalação e acesso oficiais</span></a></li>
+        <li><a href="https://code.claude.com/docs/en/quickstart" target="_blank" rel="noopener noreferrer"><strong>Claude Code · Anthropic</strong><span>Instalação e acesso oficiais</span></a></li>
+        <li><a href="https://docs.x.ai/build/overview" target="_blank" rel="noopener noreferrer"><strong>Grok Build · xAI</strong><span>Instalação e acesso oficiais</span></a></li>
+        <li><a href="https://antigravity.google/docs/getting-started?tab=cli" target="_blank" rel="noopener noreferrer"><strong>Antigravity · Google</strong><span>Instalação e acesso oficiais</span></a></li>
+        <li><a href="https://hermes-agent.nousresearch.com/docs/getting-started/installation/" target="_blank" rel="noopener noreferrer"><strong>Hermes Agent · Nous Research</strong><span>Instalação e acesso oficiais</span></a></li>
+      </ul>
+      <p>Consulte os requisitos do provedor para seu sistema. Planos, modelos e limites são definidos por ele. A compatibilidade de cada agente com os pacotes finais do Client ainda precisa ser validada.</p>
+      <p>Faça o login diretamente no programa do provedor. Este site não recebe senhas ou chaves de API.</p>
+    </section>
+
+    <section class="guide-section" id="first-chat" aria-labelledby="first-chat-title">
+      <h2 id="first-chat-title">3. Sua primeira conversa</h2>
+      <ol>
+        <li>Confira se o addon está habilitado, o Client está aberto e seu agente está autenticado.</li>
+        <li>No jogo, digite /azermind. Aguarde a indicação de conexão antes de enviar uma mensagem.</li>
+        <li>Revise as categorias de contexto que deseja compartilhar. Pergunte algo simples sobre sua aventura e confirme que a resposta chega ao chat.</li>
+      </ol>
+      <h3>O que é enviado à IA?</h3><p class="data-flow-path">Jogo → Client local → agente escolhido → provedor, se o agente usar um serviço online.</p><p>As categorias de contexto que você habilita e as mensagens e anexos que envia seguem esse caminho. Você pode desligar o contexto automático; anexos enviados manualmente ainda fazem parte da conversa.</p><p>O tratamento e a retenção pelo serviço de IA dependem do provedor e da sua configuração. Consulte as regras dele antes de compartilhar informações.</p>
+      <p>Os catálogos locais podem funcionar mesmo sem conexão com o Client. Para conversar com a IA, mantenha as duas partes funcionando.</p>
+    </section>
+
+    <section class="guide-section guide-help" id="help" aria-labelledby="guide-help-title">
+      <h2 id="guide-help-title">Se algo não funcionar</h2>
+      <details><summary>Não aparece um download para meu sistema</summary><p>Confira sistema, processador e canal Estável/Beta. Um botão indisponível significa que o site não encontrou um pacote compatível; o código-fonte não substitui um instalador.</p></details>
+      <details><summary>O addon não aparece no jogo</summary><p>Confira se a instalação escolhida no CurseForge é a mesma que você está abrindo. Feche e abra o jogo completamente após instalar os arquivos.</p></details>
+      <details><summary>O addon não se conecta ao Client</summary><p>Confira se o Client está aberto e preparado para a mesma instalação do jogo. Use janela ou sem bordas. No macOS, revise as permissões solicitadas; no Linux, confira a sessão X11 e o caminho da instalação no Wine.</p></details>
+      <details><summary>O agente não responde</summary><p>Abra o agente fora do AzerMind e confirme o login, acesso ao modelo e limites da conta. Depois reinicie o Client. Se o erro continuar, informe o sistema, a versão do Client e a mensagem exibida ao pedir ajuda.</p></details>
+      <details><summary>Como atualizo?</summary><p>Atualize o addon pelo CurseForge. Para atualizar o Client, baixe a versão do seu sistema nesta página.</p></details>
+      <a class="btn btn-outline" href="https://github.com/mateusmaaia/AzerMind-wow/issues" target="_blank" rel="noopener noreferrer">Pedir ajuda no GitHub</a>
+    </section>
+
+    <section class="guide-section" id="advanced" aria-labelledby="advanced-guide-title">
+      <h2 id="advanced-guide-title">Instalação avançada pelo código-fonte</h2>
+      <p>Os guias abaixo documentam o bridge Node.js e a configuração manual do repositório. São um caminho separado para desenvolvedores e usuários avançados, não o fluxo CurseForge + Client.</p>
+      <ul>
+        <li><a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/INSTALL-WINDOWS.md" target="_blank" rel="noopener noreferrer">Windows — instalação avançada</a></li>
+        <li><a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/INSTALL-LINUX.md" target="_blank" rel="noopener noreferrer">Linux / Wine — instalação avançada</a></li>
+        <li><a href="https://github.com/mateusmaaia/AzerMind-wow/blob/main/docs/AGENTS.md" target="_blank" rel="noopener noreferrer">Referência técnica dos agentes</a></li>
+      </ul>
+      <p>Não execute o bridge manual e o Client ao mesmo tempo: eles podem disputar os mesmos arquivos do addon.</p>
+    </section>
+  </main>
+  <footer class="guide-footer"><a href="index.html#download">Voltar aos downloads</a> · <a href="https://github.com/mateusmaaia/AzerMind-wow" target="_blank" rel="noopener noreferrer">Ver código-fonte ↗</a></footer>
+</body>
+</html>

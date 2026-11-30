@@ -57,7 +57,7 @@ for(const [width,height] of [[900,600],[1180,830],[1600,1000]]) {
       end
       local chat=GR_Bounds(AzerMindScroll)
       for _,f in ipairs(TOOLBARS) do assert(chat.bottom>=GR_Bounds(f).top,"chat overlaps toolbar") end
-      assert(#TOOLBARS==4,"missing toolbar controls")
+      assert(#TOOLBARS==3,"expected only the three attachment controls")
       for _,button in ipairs(STUB.frames) do
         if button.actionArt or button.text=="Clear draft" then
           local b=GR_Bounds(button)

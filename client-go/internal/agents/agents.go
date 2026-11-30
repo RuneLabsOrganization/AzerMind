@@ -4,11 +4,11 @@ package agents
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -43,6 +43,8 @@ type Config struct {
 	ExtraArgs          []string         `json:"extraArgs"`
 }
 type Request struct {
+	Tools       *ToolServer
+	MapFile     string
 	Agent       string
 	CWD         string
 	Prompt      string
@@ -201,12 +203,12 @@ func Build(r Request) (Invocation, error) {
 		}
 		text := contextBlock(ctx)
 		if len(text) > 12000 {
-			text = text[:12000]
+			text = strings.ToValidUTF8(text[:12000], "")
 		}
 		available := 24000 - len(text) - len("\n[User prompt truncated to fit the agy command line.]")
 		if len(r.Prompt) > available {
 			inv.PromptFile = ""
-			text += r.Prompt[:available] + "\n[User prompt truncated to fit the agy command line.]"
+			text += strings.ToValidUTF8(r.Prompt[:available], "") + "\n[User prompt truncated to fit the agy command line.]"
 		} else {
 			text += r.Prompt
 		}
@@ -259,6 +261,7 @@ func Build(r Request) (Invocation, error) {
 		}
 		inv.Stdin += r.Prompt
 	}
+	enableTools(id, &inv, r.Tools)
 	return inv, nil
 }
 
@@ -282,10 +285,13 @@ type Parser struct {
 	text     string
 	thought  string
 	response string
-	calls    map[string]string
+	calls    map[string]grokTool
+	shown    map[string]bool
 }
 
-func NewParser(id string) *Parser { return &Parser{Agent: id, calls: map[string]string{}} }
+func NewParser(id string) *Parser {
+	return &Parser{Agent: id, calls: map[string]grokTool{}, shown: map[string]bool{}}
+}
 func obj(x interface{}) map[string]interface{} {
 	v, _ := x.(map[string]interface{})
 	if v == nil {
@@ -316,7 +322,7 @@ func firstLine(s string) string {
 	s = strings.Split(s, "\n")[0]
 	return string([]rune(s)[:min(len([]rune(s)), 110)])
 }
-func base(s string) string { return filepath.Base(strings.ReplaceAll(s, "\\", "/")) }
+func base(s string) string { if s==""{return ""};return filepath.Base(strings.ReplaceAll(s, "\\", "/")) }
 func (p *Parser) Feed(line []byte) (Event, error) {
 	var raw map[string]interface{}
 	if err := json.Unmarshal(line, &raw); err != nil {
@@ -333,7 +339,7 @@ func (p *Parser) Feed(line []byte) (Event, error) {
 			for _, b := range blocks {
 				v := obj(b)
 				if str(v["type"]) == "tool_use" {
-					e.Progress = append(e.Progress, str(v["name"]))
+					e.Progress = append(e.Progress, toolLine(str(v["name"]), child(v, "input")))
 				} else if str(v["type"]) == "text" && str(v["text"]) != "" {
 					e.Progress = append(e.Progress, snippet(str(v["text"])))
 				}
@@ -352,10 +358,7 @@ func (p *Parser) Feed(line []byte) (Event, error) {
 				d := obj(v)
 				rule := str(d["tool_name"])
 				if rule == "Bash" {
-					cmd := strings.Fields(str(child(d, "tool_input")["command"]))
-					if len(cmd) > 0 {
-						rule = "Bash(" + cmd[0] + ":*)"
-					}
+					rule = shellRule(str(child(d, "tool_input")["command"]))
 				}
 				if rule != "" {
 					e.Denied = append(e.Denied, rule)
@@ -368,16 +371,59 @@ func (p *Parser) Feed(line []byte) (Event, error) {
 		if typ == "thread.started" {
 			e.Session = str(raw["thread_id"])
 		}
+		kind, itemID := str(item["type"]), str(item["id"])
+		if typ == "item.completed" && kind == "command_execution" && str(item["status"]) == "declined" {
+			e.Notes = append(e.Notes, "Codex declined a command under the current permission settings.")
+		}
 		if typ == "item.started" || typ == "item.completed" {
-			switch str(item["type"]) {
+			if itemID != "" && kind != "mcp_tool_call" && kind != "agent_message" && kind != "reasoning" {
+				if typ == "item.started" {
+					p.shown[itemID] = true
+				} else if p.shown[itemID] {
+					delete(p.shown, itemID)
+					break
+				}
+			}
+			switch kind {
 			case "command_execution":
 				e.Progress = append(e.Progress, "$ "+firstLine(str(item["command"])))
 			case "file_change":
-				e.Progress = append(e.Progress, "edit files")
+				var paths []string
+				verb := ""
+				for _, change := range asList(item["changes"]) {
+					v := obj(change)
+					action := map[string]string{"add": "write", "delete": "delete", "update": "edit"}[str(v["kind"])]
+					if verb == "" {
+						verb = action
+					} else if verb != action {
+						verb = "edit"
+					}
+					if len(paths) < 4 {
+						paths = append(paths, base(str(v["path"])))
+					}
+				}
+				if verb == "" {
+					verb = "edit"
+				}
+				e.Progress = append(e.Progress, verb+" "+strings.Join(paths, ", "))
+			case "collab_tool_call":
+				e.Progress = append(e.Progress, "agent: "+str(item["tool"]))
+			case "error":
+				if msg := str(item["message"]); msg != "" {
+					e.Notes = append(e.Notes, msg)
+				}
 			case "web_search":
 				e.Progress = append(e.Progress, "search: "+str(item["query"]))
 			case "mcp_tool_call":
-				e.Progress = append(e.Progress, "tool: "+str(item["server"])+"."+str(item["tool"]))
+				label := "tool: "
+				if typ == "item.completed" {
+					label = "tool finished: "
+					result := child(item, "result")
+					if str(item["status"]) == "failed" || item["error"] != nil || result["isError"] == true || result["is_error"] == true {
+						label = "tool failed: "
+					}
+				}
+				e.Progress = append(e.Progress, label+str(item["server"])+"."+str(item["tool"]))
 			case "agent_message":
 				if typ == "item.completed" {
 					p.last = str(item["text"])
@@ -400,39 +446,52 @@ func (p *Parser) Feed(line []byte) (Event, error) {
 		}
 	case "grok":
 		typ := str(raw["type"])
-		chunk := str(raw["data"])
+		chunk, _ := raw["data"].(string)
 		if chunk == "" {
 			chunk = str(child(raw, "data")["text"])
 		}
 		if chunk == "" {
 			chunk = str(raw["text"])
 		}
-		switch typ {
-		case "text":
-			p.text += chunk
-		case "thought":
-			p.thought += chunk
-		case "tool_call":
+		flushThought := func() {
+			if p.thought != "" {
+				e.Progress = append(e.Progress, "~ "+snippet(p.thought))
+				p.thought = ""
+			}
+		}
+		flushText := func() {
 			if p.text != "" {
 				p.last = p.text
 				e.Progress = append(e.Progress, snippet(p.text))
 				p.text = ""
 			}
-			name := str(raw["toolName"])
-			if name == "" {
-				name = str(raw["title"])
-			}
-			e.Progress = append(e.Progress, name)
-			p.calls[str(raw["toolCallId"])] = name
+		}
+		switch typ {
+		case "text":
+			flushThought()
+			p.text += chunk
+		case "thought":
+			flushText()
+			p.thought += chunk
+		case "tool_call":
+			flushThought()
+			flushText()
+			op := parseGrokTool(raw)
+			p.calls[str(raw["toolCallId"])] = op
+			e.Progress = append(e.Progress, op.line)
 		case "tool_call_update":
-			if strings.Contains(strings.ToLower(str(raw["status"])), "denied") {
-				if name := p.calls[str(raw["toolCallId"])]; name != "" {
-					e.Notes = append(e.Notes, "Grok denied tool: "+name)
+			if grokDenied(raw) {
+				if op := p.calls[str(raw["toolCallId"])]; op.rule != "" {
+					e.Denied = append(e.Denied, op.rule)
+					e.Notes = append(e.Notes, "Grok was not allowed to use "+op.rule+".")
 				}
 			}
 		case "end":
-			if p.thought != "" {
-				e.Progress = append(e.Progress, "~ "+snippet(p.thought))
+			flushThought()
+			switch reason := str(raw["stopReason"]); reason {
+			case "", "end_turn", "stop", "completed", "cancelled":
+			default:
+				e.Notes = append(e.Notes, "Grok stopped early: "+reason)
 			}
 			text := p.last
 			if strings.TrimSpace(p.text) != "" {
@@ -453,7 +512,7 @@ func (p *Parser) Feed(line []byte) (Event, error) {
 		if str(raw["event"]) == "step_update" {
 			v := child(raw, "step_update")
 			if str(v["step_type"]) == "tool" && str(v["state"]) == "ACTIVE" {
-				e.Progress = append(e.Progress, str(v["tool_name"]))
+				e.Progress = append(e.Progress, agyLine(v))
 			}
 			if str(v["step_type"]) == "agent_response" {
 				p.response += str(v["text_delta"])
@@ -486,7 +545,7 @@ func (p *Parser) Finish(stdout, stderr string, code int) Event {
 	}
 	text := strings.TrimSpace(stdout)
 	if text == "" && code != 0 {
-		text = stderr
+		text = fmt.Sprintf("Hermes exited with code %d.", code)
 	}
 	e.Done = &Result{Text: text, Error: code != 0}
 	return e
@@ -498,12 +557,12 @@ func Run(ctx context.Context, r Request, onProgress func(string)) (Result, error
 	if err != nil {
 		return Result{}, err
 	}
-	cmdPath := inv.Command
-	if _, err := exec.LookPath(cmdPath); err != nil {
-		return Result{}, fmt.Errorf("%s CLI not found (%s): %w", r.Agent, cmdPath, err)
+	cmdPath, prefix, err := Resolve(r.Agent, r.Config.Path)
+	if err != nil {
+		return Result{}, fmt.Errorf("%s CLI not found (%s): %w", r.Agent, inv.Command, err)
 	}
 	var promptFile string
-	if inv.PromptFile != "" {
+	if r.Agent == "grok" {
 		f, err := os.CreateTemp("", "azermind-prompt-*.txt")
 		if err != nil {
 			return Result{}, err
@@ -529,7 +588,7 @@ func Run(ctx context.Context, r Request, onProgress func(string)) (Result, error
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, cmdPath, inv.Args...)
+	cmd := exec.Command(cmdPath, append(prefix, inv.Args...)...)
 	cmd.Dir = r.CWD
 	env := os.Environ()
 	for k, v := range inv.Env {
@@ -545,37 +604,27 @@ func Run(ctx context.Context, r Request, onProgress func(string)) (Result, error
 			env = append(env, k+"="+v)
 		}
 	}
+	if r.MapFile != "" {
+		env = append(env, "AZERMIND_MAP_FILE="+r.MapFile)
+	}
 	cmd.Env = env
-	if inv.Stdin != "" {
-		cmd.Stdin = strings.NewReader(inv.Stdin)
-	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return Result{}, err
-	}
-	var stderr bytes.Buffer
+	var stderr boundedBuffer
+	stderr.limit = 8192
 	cmd.Stderr = &stderr
-	if err = cmd.Start(); err != nil {
-		return Result{}, err
-	}
 	parser := NewParser(r.Agent)
 	var result *Result
 	session := r.Resume
 	var notes, denied []string
-	if inv.StreamText {
-		out := new(bytes.Buffer)
-		_, err = out.ReadFrom(stdout)
-		exit := cmd.Wait()
-		code := 0
-		if exit != nil {
-			code = 1
+	var plain []byte
+	code, err := runProcess(ctx, cmd, inv.Stdin, func(stdout io.Reader) error {
+		if inv.StreamText {
+			var err error
+			plain, err = io.ReadAll(io.LimitReader(stdout, 10*1024*1024+1))
+			if len(plain) > 10*1024*1024 {
+				return errors.New("agent response exceeds 10 MiB")
+			}
+			return err
 		}
-		e := parser.Finish(out.String(), stderr.String(), code)
-		result = e.Done
-		if e.Session != "" {
-			session = e.Session
-		}
-	} else {
 		scan := bufio.NewScanner(stdout)
 		scan.Buffer(make([]byte, 65536), 10*1024*1024)
 		for scan.Scan() {
@@ -597,17 +646,20 @@ func Run(ctx context.Context, r Request, onProgress func(string)) (Result, error
 				result = e.Done
 			}
 		}
-		err = scan.Err()
-		exit := cmd.Wait()
-		if err != nil {
-			return Result{}, err
-		}
-		if exit != nil && result == nil {
-			return Result{}, fmt.Errorf("%s exited: %w (%s)", r.Agent, exit, stderr.String())
+		return scan.Err()
+	})
+	if err != nil {
+		return Result{}, err
+	}
+	if inv.StreamText {
+		e := parser.Finish(string(plain), string(stderr.data), code)
+		result = e.Done
+		if e.Session != "" {
+			session = e.Session
 		}
 	}
-	if ctx.Err() != nil {
-		return Result{}, ctx.Err()
+	if code != 0 && (result == nil || !result.Error) {
+		return Result{}, fmt.Errorf("%s exited with code %d", r.Agent, code)
 	}
 	if result == nil {
 		return Result{}, errors.New("agent returned no result")

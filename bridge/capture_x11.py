@@ -48,26 +48,39 @@ def emit(obj):
 # Decoder: identical rules to capture.ps1
 # ---------------------------------------------------------------------------
 
-def cell_value(px, c, r, ox=0, oy=0):
-    rr, gg, bb = px(ox + c * CELL + CELL // 2, oy + r * CELL + CELL // 2)
-    return (4 if rr >= 128 else 0) + (2 if gg >= 128 else 0) + (1 if bb >= 128 else 0)
+def cell_value(px, c, r, ox, oy, cell, threshold):
+    rr, gg, bb = px(ox + c * cell + cell // 2, oy + r * cell + cell // 2)
+    return (4 if rr >= threshold[0] else 0) + (2 if gg >= threshold[1] else 0) + (1 if bb >= threshold[2] else 0)
 
 
-def has_magic(px, ox, oy):
+def has_magic(px, ox, oy, cell, threshold):
     acc = 0
     for i in range(6):  # 18 bits cover the two magic bytes
-        acc = (acc << 3) | cell_value(px, i, 0, ox, oy)
+        acc = (acc << 3) | cell_value(px, i, 0, ox, oy, cell, threshold)
     return (acc >> 2) == 0xC71A
 
 
-def decode(px, ox=0, oy=0):
+def compact_threshold(px, ox, oy):
+    # The first cells in 0xC71A are 110, 001. Check these before
+    # calibrating each RGB channel, which may be affected by game gamma.
+    a = px(ox + 1, oy + 1)
+    b = px(ox + 3, oy + 1)
+    if a[0] - b[0] < 16 or a[1] - b[1] < 16 or b[2] - a[2] < 16:
+        return None
+    return tuple((hi + lo) // 2 for hi, lo in zip(a, b))
+
+
+def decode(px, ox, oy, width, height, cell, columns, rows, threshold):
     acc = 0
     nbits = 0
     out = bytearray()
     needed = 6
-    total = CELLS * MAXROWS
+    total = columns * rows
     for i in range(total):
-        acc = (acc << 3) | cell_value(px, i % CELLS, i // CELLS, ox, oy)
+        col, row = i % columns, i // columns
+        if ox + col * cell + cell // 2 >= width or oy + row * cell + cell // 2 >= height:
+            return {"error": "truncated"}
+        acc = (acc << 3) | cell_value(px, col, row, ox, oy, cell, threshold)
         nbits += 3
         while nbits >= 8:
             out.append((acc >> (nbits - 8)) & 0xFF)
@@ -101,12 +114,19 @@ def find_and_decode(px, width, height, hint):
     """Decode at the last good offset, else search a small window for the magic."""
     cands = [hint] if hint else []
     cands += [(dx, dy) for dy in range(SLACK + 1) for dx in range(SLACK + 1)]
+    first_error = None
     for ox, oy in cands:
-        if ox + W > width or oy + H > height:
-            continue
-        if has_magic(px, ox, oy):
-            return decode(px, ox, oy), (ox, oy)
-    return None, hint
+        for cell, columns, rows, compact in ((CELL, CELLS, MAXROWS, False), (2, 200, 32, True)):
+            if ox + 6 * cell > width or oy + cell // 2 >= height:
+                continue
+            threshold = compact_threshold(px, ox, oy) if compact else (128, 128, 128)
+            if threshold and has_magic(px, ox, oy, cell, threshold):
+                msg = decode(px, ox, oy, width, height, cell, columns, rows, threshold)
+                if msg and "id" in msg:
+                    return msg, (ox, oy)
+                if first_error is None:
+                    first_error = msg
+    return first_error, hint
 
 
 # ---------------------------------------------------------------------------
@@ -407,7 +427,7 @@ def run():
         px, width, height = g
         write_png(args.probe, px, width, height)
         msg, off = find_and_decode(px, width, height, None)
-        emit({"info": "saved %dx%d to %s" % (width, height, args.probe), "strip": msg, "offset": off})
+        emit({"info": "probe saved", "size": [width, height], "decoded": bool(msg and "id" in msg), "offset": off})
         return
 
     last_key = None
@@ -418,7 +438,7 @@ def run():
         if win is None:
             win = find_window()
             if win is None:
-                emit({"info": "waiting for %s window" % (args.window_name or args.process_name)})
+                emit({"info": "waiting for game window"})
                 time.sleep(3)
                 continue
             if args.keep_composited:
@@ -446,6 +466,8 @@ def run():
             if key != last_key:
                 last_key = key
                 emit(msg)
+        else:
+            last_key = None  # Let a repeated pulse request a receipt again.
         time.sleep(args.interval_ms / 1000.0)
 
 

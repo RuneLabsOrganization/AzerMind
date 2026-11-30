@@ -2,10 +2,13 @@ package bridge
 
 import (
 	"encoding/json"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mateusmaaia/AzerMind-wow/client-go/internal/agents"
 	"github.com/mateusmaaia/AzerMind-wow/client-go/internal/config"
@@ -14,9 +17,6 @@ import (
 )
 
 func TestEndToEndMockAgent(t *testing.T) {
-	if os.PathSeparator == '\\' {
-		t.Skip("POSIX mock shell fixture")
-	}
 	root := t.TempDir()
 	addon := filepath.Join(root, "AddOns")
 	bridgeDir := filepath.Join(root, "bridge")
@@ -29,12 +29,9 @@ func TestEndToEndMockAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := config.Config{AddonDir: addon, InboxFile: filepath.Join(addon, "AzerMind", "Inbox.lua"), Agent: "claude", MaxParallel: 2, Slots: 2, ActMax: 3, PresenceMax: 3, Agents: map[string]agents.Config{}}
-	cli := filepath.Join(root, "agent")
-	script := "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\"type\":\"result\",\"session_id\":\"session-123\",\"result\":\"All good.\\nTL;DR: done\"}'\n"
-	if err := os.WriteFile(cli, []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
-	cfg.Agents["claude"] = agents.Config{Path: cli}
+	t.Setenv("AZERMIND_BRIDGE_TEST_CLI", "1")
+	cfg.GameTools = new(bool)
+	cfg.Agents["claude"] = agents.Config{Path: os.Args[0]}
 	if _, _, err := transport.InstallSlots(cfg.Transport()); err != nil {
 		t.Fatal(err)
 	}
@@ -94,5 +91,66 @@ func TestInvalidFolderProducesError(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(cfg.AddonDir, "AzerMind", "Inbox.lua"))
 	if err != nil || !strings.Contains(string(b), "Folder does not exist") {
 		t.Fatalf("missing error reply: %v %s", err, b)
+	}
+}
+
+func TestMain(m *testing.M) {
+	if os.Getenv("AZERMIND_BRIDGE_TEST_CLI") == "hold" {
+		if os.WriteFile(os.Getenv("AZERMIND_RUN_MARKER"), []byte("started"), 0600) != nil {
+			os.Exit(2)
+		}
+		fmt.Println(`{"type":"assistant","message":{"content":[{"type":"text","text":"started"}]}}`)
+		time.Sleep(25 * time.Second)
+		os.Exit(3)
+	}
+	if os.Getenv("AZERMIND_BRIDGE_TEST_CLI") == "1" {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		fmt.Println(`{"type":"result","session_id":"session-123","result":"All good.\nTL;DR: done"}`)
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+func TestCancelActiveQueuedAndShutdown(t *testing.T) {
+	t.Setenv("AZERMIND_BRIDGE_TEST_CLI", "hold")
+	root := t.TempDir()
+	marker := filepath.Join(root, "marker")
+	t.Setenv("AZERMIND_RUN_MARKER", marker)
+	cfg := config.Config{AddonDir: filepath.Join(root, "AddOns"), Agent: "claude", MaxParallel: 1, Slots: 1, TimeoutMs: 5000, Agents: map[string]agents.Config{"claude": {Path: os.Args[0]}}, GameTools: new(bool)}
+	cl, err := New(cfg, root, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	active := protocol.Job{Session: "token", Chat: "A", ID: 1, Text: "unit test"}
+	queued := active
+	queued.Chat = "B"
+	queued.ID = 2
+	cl.Submit(active)
+	cl.Submit(queued)
+	for deadline := time.Now().Add(4 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := os.Stat(marker); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			cl.Close()
+			t.Fatal("provider did not start")
+		}
+	}
+	cl.Submit(protocol.Job{Session: "token", Chat: "B", ID: 3, Cancel: 2})
+	stop := protocol.Job{Session: "token", Chat: "A", ID: 4, Cancel: 1}
+	cl.Submit(stop)
+	cl.Submit(stop)
+	cl.Wait()
+	if !cl.State.SeenJob(queued) || !cl.State.SeenJob(active) {
+		t.Fatal("cancel receipt not persisted")
+	}
+	if cl.Failed() || cl.Publisher.Live["control:token:A"].Status != "cancel-ack" {
+		t.Fatal("unexpected terminal state")
+	}
+	active.ID = 5
+	cl.Submit(active)
+	cl.Close()
+	if len(cl.active) != 0 || len(cl.queued) != 0 {
+		t.Fatal("jobs pending after close")
 	}
 }
