@@ -13,14 +13,16 @@
   <title>AzerMind — Seu companheiro de IA em Azeroth</title>
   <link rel="icon" type="image/webp" href="assets/emblem.webp">
   <link rel="preload" href="assets/hero-arcane-library.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="styles.css?v=20261130-1">
-  <link rel="stylesheet" href="grimoire.css?v=20261130-1">
-  <script src="launch-i18n.js?v=20261130-1" defer></script>
-  <script src="i18n.js?v=20261130-1" defer></script>
-  <script src="downloads.js?v=20261130-1" defer></script>
-  <script src="distribution.js?v=20261130-1" defer></script>
-  <script src="script.js?v=20261130-1" defer></script>
-  <script src="atmosphere.js?v=20261130-1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261130-2">
+  <link rel="stylesheet" href="grimoire.css?v=20261130-2">
+  <script src="launch-i18n.js?v=20261130-2" defer></script>
+  <script src="i18n.js?v=20261130-2" defer></script>
+  <script src="downloads.js?v=20261130-2" defer></script>
+  <script src="distribution.js?v=20261130-2" defer></script>
+  <script src="launch-readiness.js?v=20261130-2" defer></script>
+  <script src="readiness-ui.js?v=20261130-2" defer></script>
+  <script src="script.js?v=20261130-2" defer></script>
+  <script src="atmosphere.js?v=20261130-2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -61,7 +63,7 @@
             <h2>Sua aventura. Seu mundo. Sua IA.</h2>
             <p>Seu assistente de inteligência artificial <strong>dentro do World of Warcraft</strong>. Entenda suas missões, explore itens, planeje rotas e converse com a IA usando o contexto real do seu personagem.</p>
             <div class="hero-actions">
-              <a class="btn btn-primary btn-hero" href="#download"><span class="btn-icon">↓</span><span>Começar a usar<small id="hero-version">Client para Windows, macOS e Linux</small></span></a>
+              <a class="btn btn-primary btn-hero" href="#download"><span class="btn-icon">↓</span><span>Começar a usar<small id="hero-version">Addon no jogo. Client no computador.</small></span></a>
               <a class="btn btn-outline" href="#demonstracao"><span class="play-icon">▶</span> <span id="demo-cta-label">Conhecer a interface</span></a>
             </div>
             <div class="trust-strip" aria-label="Informações do projeto">
@@ -161,9 +163,9 @@
             </div>
             <div class="download-aside parchment-panel">
               <div class="side-heading"><span class="rune-circle">✧</span><h3>Antes de começar</h3></div>
-              <ul class="requirements">
+              <a class="text-link" href="guides.html#compatibility">Compatibilidade</a><ul class="requirements">
                 <li><span>✓</span> World of Warcraft: Forever (interface 16001)</li>
-                <li><span>✓</span> Windows 10/11, Linux/Wine ou macOS compatível</li>
+                <li><span>✓</span> Sistema e processador com validação documentada</li>
                 <li><span>✓</span> Um agente de IA instalado e autenticado</li>
                 <li><span>✓</span> Cliente em janela ou sem bordas</li>
                 <li><span>✓</span> AzerMind Client aberto para conversar com a IA</li>
@@ -195,11 +197,11 @@
         <div class="shell">
           <div class="section-heading"><span class="kicker">A INTELIGÊNCIA É SUA ESCOLHA</span><h2 id="agents-title">Seu agente favorito, em Azeroth.</h2><div class="ornament ornament-centered"><span></span><b>◆</b><span></span></div><p>O AzerMind usa as ferramentas de IA que você já tem instaladas e autenticadas. Escolha qual combina melhor com sua jornada.</p></div>
           <div class="agent-grid">
-            <div class="agent"><span class="agent-mark codex">✳</span><strong>Codex</strong><small>OpenAI</small></div>
-            <div class="agent"><span class="agent-mark claude">✺</span><strong>Claude Code</strong><small>Anthropic</small></div>
-            <div class="agent"><span class="agent-mark grok">✧</span><strong>Grok Build</strong><small>xAI</small></div>
-            <div class="agent"><span class="agent-mark agy">✦</span><strong>Antigravity</strong><small>Google</small></div>
-            <div class="agent"><span class="agent-mark hermes">☿</span><strong>Hermes</strong><small>Hermes Agent</small></div>
+            <div class="agent"><strong>Codex</strong><small>OpenAI</small></div>
+            <div class="agent"><strong>Claude Code</strong><small>Anthropic</small></div>
+            <div class="agent"><strong>Grok Build</strong><small>xAI</small></div>
+            <div class="agent"><strong>Antigravity</strong><small>Google</small></div>
+            <div class="agent"><strong>Hermes</strong><small>Hermes Agent</small></div>
           </div>
           <p class="agents-note">Modelos, recursos e limites disponíveis dependem do CLI e da sua conta. <a href="guides.html#agents">Ver agentes compatíveis ↗</a></p>
         </div>

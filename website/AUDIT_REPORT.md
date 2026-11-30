@@ -160,3 +160,26 @@ Data: 2026-11-30. Escopo: `index.html`, nove seções da landing, prévia da cap
 4. **Concluir publicação:** N01 + N02 + N03. A rodada desktop 1280×720, celular 375×812, EN/PT/ES e controles de teclado foi executada. Ainda testar zoom, preferência de sistema reduced-motion, leitor de tela, contraste e desempenho. Nenhuma nota de Lighthouse foi inventada.
 
 Nenhum arquivo funcional do site, addon ou Client foi alterado para corrigir achados durante esta auditoria. As mudanças desta rodada são os documentos de personas, relatório e evidência textual da auditoria.
+
+
+## Estado após implementação local — 30/11/2026
+
+Relatório original preservado como diagnóstico. Evidências e limites atualizados em [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
+| Achado | Estado atual |
+|---|---|
+| C01 | Pendente: distribuição pública e instalação real por plataforma |
+| W01 | Corrigido: ajuda e identificação de processadores |
+| W02 | Corrigido na comunicação: matriz explícita; validação dos sistemas pendente |
+| W03 | Pendente: instruções específicas dependem dos pacotes finais |
+| W04 | Corrigido pelo fallback aprovado: conhecer a interface; vídeo real pendente |
+| W05 | Corrigido: preparação, escolha e custos antes da instalação |
+| W06 | Corrigido: retry com preservação de seleção e prevenção de duplicação |
+| W07 | Corrigido: tamanho de texto essencial aumentado |
+| W08 | Corrigido: fluxo dos dados e limites dos controles explicados |
+| W09 | Corrigido: última versão compatível com identificação explícita |
+| N01 | Preparação automatizada; domínio e revisão em produção pendentes |
+| N02 | Identificação dos agentes por nomes; arte aprovada preservada |
+| N03 | Corrigido: URL acompanha idioma, hash e parâmetros preservados |
+
+Verificação final: 20 testes Node passaram. Navegador: duas páginas, três idiomas e três larguras sem overflow; estados da matriz traduzidos e URLs atualizadas. Consulta online por Node falhou por conexão nesta rodada: não confirma o estado atual das releases.

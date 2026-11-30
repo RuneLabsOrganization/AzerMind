@@ -39,7 +39,7 @@
   }
   function selectAsset(release, platform, architecture = '') {
     if (!platform) return null;
-    const matches = (release?.assets || []).map(classify).filter(Boolean)
+    const matches = (Array.isArray(release?.assets) ? release.assets : []).map(classify).filter(Boolean)
       .filter(item => item.platform === platform &&
         (item.architecture === architecture || item.architecture === 'universal'));
     // Prefer a native installer and the explicitly selected architecture.
@@ -57,5 +57,12 @@
         /^\/wow\/addons\/[^/]+\/?$/.test(url.pathname) && !url.search && !url.hash ? url.href : null;
     } catch { return null; }
   }
-  return { detectPlatform, classify, selectAsset, curseForgeURL };
+  function latestCompatible(releases, platform, architecture) {
+    for (const release of releases) {
+      const asset = selectAsset(release, platform, architecture);
+      if (asset) return { release, asset };
+    }
+    return null;
+  }
+  return { detectPlatform, classify, selectAsset, curseForgeURL, latestCompatible };
 });

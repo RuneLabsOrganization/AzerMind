@@ -1,4 +1,3 @@
-/* Launch-readiness and onboarding copy shared by both pages. */
 window.AzerMindLaunchTranslations = [
   [
     "Escolha o processador",
@@ -99,5 +98,75 @@ window.AzerMindLaunchTranslations = [
     "Vídeo indisponível. Veja a captura real.",
     "Video unavailable. View the real screenshot.",
     "Vídeo no disponible. Consulta la captura real."
+  ],
+  [
+    "Compatibilidade",
+    "Compatibility",
+    "Compatibilidad"
+  ],
+  [
+    "Sistema",
+    "System",
+    "Sistema"
+  ],
+  [
+    "Processador",
+    "Processor",
+    "Procesador"
+  ],
+  [
+    "Estado",
+    "Status",
+    "Estado"
+  ],
+  [
+    "Validação pendente",
+    "Validation pending",
+    "Validación pendiente"
+  ],
+  [
+    "Instalação e conversa validadas",
+    "Installation and chat verified",
+    "Instalación y conversación verificadas"
+  ],
+  [
+    "Ver evidência",
+    "View evidence",
+    "Ver evidencia"
+  ],
+  [
+    "A disponibilidade de um pacote não confirma a instalação nem a conversa no jogo. Consulte as evidências de cada combinação antes de instalar.",
+    "An available package does not confirm installation or in-game chat. Check the evidence for each combination before installing.",
+    "La disponibilidad de un paquete no confirma la instalación ni la conversación en el juego. Consulta las evidencias de cada combinación antes de instalar."
+  ],
+  [
+    "Addon no jogo. Client no computador.",
+    "Addon in the game. Client on your computer.",
+    "Addon en el juego. Client en tu equipo."
+  ],
+  [
+    "Esta é a última versão compatível com sua seleção; existe uma versão mais recente para outras plataformas.",
+    "This is the latest version compatible with your selection; a newer version exists for other platforms.",
+    "Esta es la última versión compatible con tu selección; existe una versión más reciente para otras plataformas."
+  ],
+  [
+    "x64",
+    "x64",
+    "x64"
+  ],
+  [
+    "ARM64",
+    "ARM64",
+    "ARM64"
+  ],
+  [
+    "Linux",
+    "Linux",
+    "Linux"
+  ],
+  [
+    "Sistema e processador com validação documentada",
+    "System and processor with documented validation",
+    "Sistema y procesador con validación documentada"
   ]
 ];

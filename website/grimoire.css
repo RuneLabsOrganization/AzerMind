@@ -19,6 +19,7 @@
 .data-flow{margin:20px 0}.data-flow-path{color:#ead3fa!important;font-weight:600}
 .demo-media video{width:100%;height:auto;aspect-ratio:1074/735;object-fit:contain;background:#160e12}
 .demo-media video[hidden]{display:none}.demo-status{font-size:14px!important;line-height:1.75;color:#d9c0e8!important;border-left:2px solid #ad85c6;padding-left:14px;margin-bottom:20px}
+.demo-media img[hidden]{display:none}
 .agent-paths summary:focus-visible,.data-flow summary:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
 @media(max-width:600px){.agent-paths{grid-template-columns:1fr;gap:12px}.onboarding-panel{padding:20px}.onboarding-panel h3{font-size:17px}}
 .platform-controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}

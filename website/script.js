@@ -48,7 +48,8 @@
     }
   }
   function renderDownloads() {
-    const release = releaseList(activeChannel)[0];
+    const channelReleases = releaseList(activeChannel);
+    const latest = channelReleases[0];
     const platform = platformSelect.value;
     const armOption = $('arm64-option');
     if (armOption) armOption.textContent = platform === 'macos' ? 'Apple Silicon (ARM64)' : 'ARM64';
@@ -59,7 +60,9 @@
       refresh.setAttribute('aria-busy', String(requestInFlight));
     }
     const architecture = architectureSelect.value;
-    const asset = downloads.selectAsset(release, platform, architecture);
+    const match = downloads.latestCompatible(channelReleases, platform, architecture);
+    const release = match?.release || latest;
+    const asset = match?.asset || null;
     const name = platformNames[platform];
     const version = release?.tag_name || release?.name || '';
     const curseforge = downloads.curseForgeURL(window.AzerMindDistribution?.curseForgeURL);
@@ -71,7 +74,7 @@
     const tag = $('release-tag');
     tag.textContent = release ? (activeChannel === 'prerelease' ? 'Beta' : t('Estável')) : 'Client';
     tag.className = asset ? 'tag tag-live' : 'tag tag-source';
-    $('hero-version').textContent = t('Client para Windows, macOS e Linux');
+    $('hero-version').textContent = t('Addon no jogo. Client no computador.');
     $('client-label').textContent = name ? `${t('Baixar para')} ${name}` : t('Baixar AzerMind Client');
     $('client-subtitle').textContent = asset ? `${asset.name} · ${bytes(asset.size)}` : t(fetchStatus === 'loading' ? 'Consultando versões…' : 'Nenhum pacote compatível publicado para esta seleção.');
     setLink(client, asset?.browser_download_url);
@@ -80,6 +83,7 @@
     else if (fetchStatus === 'error') message = 'Não foi possível consultar as versões. Tente novamente ou veja as releases.';
     else if (!platform) message = 'Escolha seu sistema para encontrar o Client.';
     else if (!release) message = 'Ainda não há um Client publicado neste canal.';
+    else if (asset && release !== latest) message = 'Esta é a última versão compatível com sua seleção; existe uma versão mais recente para outras plataformas.';
     else if (asset) message = 'Client disponível para a seleção acima.';
     else if (!architecture) message = 'Escolha o processador. Se houver pacote universal, ele será selecionado automaticamente.';
     else message = 'Nenhum pacote compatível publicado para esta seleção.';
@@ -88,12 +92,13 @@
   platformSelect.addEventListener('change', () => { platformWasChosen = true; renderDownloads(); });
   architectureSelect.addEventListener('change', renderDownloads);
 
+  let demoFailed = false;
   function renderDemo() {
     const video = $('real-demo');
     if (!video) return;
     const config = window.AzerMindDistribution || {};
     const mediaPath = value => typeof value === 'string' && /^assets\/[a-zA-Z0-9_./-]+\.(?:mp4|webm|vtt)$/.test(value) && !value.includes('..');
-    const ready = config.demoVerified === true && mediaPath(config.demoVideoURL) &&
+    const ready = !demoFailed && config.demoVerified === true && mediaPath(config.demoVideoURL) &&
       /\.(?:mp4|webm)$/.test(config.demoVideoURL) && ['pt','en','es'].every(lang => mediaPath(config.demoCaptions?.[lang]) && config.demoCaptions[lang].endsWith('.vtt'));
     $('demo-cta-label').textContent = t(ready ? 'Ver em ação' : 'Conhecer a interface');
     video.hidden = !ready;
@@ -114,6 +119,7 @@
     if (ready) for (const track of video.textTracks) track.mode = track.language === window.AzerMindI18n?.language ? 'showing' : 'disabled';
   }
   $('real-demo')?.addEventListener('error', () => {
+    demoFailed = true;
     const video = $('real-demo'); video.hidden = true;
     const screenshot = video.parentElement.querySelector('img');
     if (screenshot) screenshot.hidden = false;

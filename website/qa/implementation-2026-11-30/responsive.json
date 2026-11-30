@@ -1,0 +1,209 @@
+[
+  {
+    "lang": "pt-BR",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=pt",
+    "width": 375
+  },
+  {
+    "lang": "en-US",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=en",
+    "width": 375
+  },
+  {
+    "lang": "es-ES",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=es",
+    "width": 375
+  },
+  {
+    "lang": "pt-BR",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=pt",
+    "width": 768
+  },
+  {
+    "lang": "en-US",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=en",
+    "width": 768
+  },
+  {
+    "lang": "es-ES",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=es",
+    "width": 768
+  },
+  {
+    "lang": "pt-BR",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=pt",
+    "width": 1280
+  },
+  {
+    "lang": "en-US",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=en",
+    "width": 1280
+  },
+  {
+    "lang": "es-ES",
+    "overflow": false,
+    "page": "/index.html",
+    "statuses": [],
+    "url": "?lang=es",
+    "width": 1280
+  },
+  {
+    "lang": "pt-BR",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente"
+    ],
+    "url": "?lang=pt",
+    "width": 375
+  },
+  {
+    "lang": "en-US",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending"
+    ],
+    "url": "?lang=en",
+    "width": 375
+  },
+  {
+    "lang": "es-ES",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente"
+    ],
+    "url": "?lang=es",
+    "width": 375
+  },
+  {
+    "lang": "pt-BR",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente"
+    ],
+    "url": "?lang=pt",
+    "width": 768
+  },
+  {
+    "lang": "en-US",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending"
+    ],
+    "url": "?lang=en",
+    "width": 768
+  },
+  {
+    "lang": "es-ES",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente"
+    ],
+    "url": "?lang=es",
+    "width": 768
+  },
+  {
+    "lang": "pt-BR",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente",
+      "Validação pendente"
+    ],
+    "url": "?lang=pt",
+    "width": 1280
+  },
+  {
+    "lang": "en-US",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending",
+      "Validation pending"
+    ],
+    "url": "?lang=en",
+    "width": 1280
+  },
+  {
+    "lang": "es-ES",
+    "overflow": false,
+    "page": "/guides.html",
+    "statuses": [
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente",
+      "Validación pendiente"
+    ],
+    "url": "?lang=es",
+    "width": 1280
+  }
+]

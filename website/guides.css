@@ -15,3 +15,5 @@
 .guide-help details{border-bottom:1px solid #735033;padding-block:16px}.guide-help summary{cursor:pointer;color:#f1d59e;min-height:32px;line-height:1.6}.guide-help details p{margin-bottom:0}
 .guide-footer{padding:25px 32px;text-align:center;border-top:1px solid #6e4a2b;color:#c8b09a;font-size:13px}.guide-footer a{color:var(--gold2)}
 @media(max-width:600px){.guide-main{padding:38px 18px 60px}.guide-header .shell{padding-inline:18px}.guide-nav{gap:12px}.guide-nav .language-switcher{margin-left:auto}.guide-nav>a:last-child{flex-basis:100%;min-height:30px}.guide-section{padding:24px 20px}.guide-section h2{font-size:24px}.provider-list{grid-template-columns:1fr}.guide-index a{padding-inline:13px}.guide-status{padding:15px 17px}}
+
+.support-table{width:100%;border-collapse:collapse;font-size:14px}.support-table th,.support-table td{text-align:left;padding:12px 8px;border-bottom:1px solid #73502b;overflow-wrap:anywhere}.support-table a{display:block}.support-table a[hidden]{display:none}.support-table-wrap{max-width:100%}
