@@ -12,6 +12,8 @@
   rows.push(...(window.AzerMindGuideTranslations || []));
   rows.push(['📖 Guia para macOS','📖 macOS guide','📖 Guía para macOS']);
   rows.push(...(window.AzerMindLaunchTranslations || []));
+  // Icons are decorative assets, independent of translated link labels.
+  rows.push(...rows.filter(row => /[↗📖⚙⤢]/u.test(row[0])).map(row => row.map(value => value.replace(/[↗📖⚙⤢]/gu, '').trim())));
   const dict = new Map(rows.map(([pt,en,es]) => [pt,{pt,en,es}]));
   const locales = {pt:'pt-BR', en:'en-US', es:'es-ES'};
   const originalNodes = [];
