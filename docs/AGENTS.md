@@ -34,11 +34,11 @@ Codex also checks `CODEX_BIN` before searching `PATH`, so a newer launcher can o
 ## Claude Code
 
 - **Install:** [claude.com/claude-code](https://claude.com/claude-code). Run `claude` once and log in. `claude --version` must work in a terminal.
-- **Command line:** `claude -p --output-format stream-json --verbose --permission-mode <mode> --allowedTools <rules…> [--model <m>] [--resume <session>] [--append-system-prompt <context>]`, prompt on stdin. The `CLAUDECODE` variable is removed from the environment so a bridge started from inside a Claude Code session can still launch it.
+- **Command line** `claude -p --output-format stream-json --verbose --permission-mode <mode> --allowedTools <rules…> [--model <m>] [--resume <session>] [--append-system-prompt <instructions>]` receives the current character snapshot and the player's question on stdin. The bridge clears `CLAUDECODE` from the child process environment so it can launch Claude from inside an existing Claude Code session.
 - **Permissions:** `permissionMode` and `allowedTools` are Claude's own concepts, passed as they are. Denied tools come back in the result as `permission_denials`; the bridge turns them into rules (`Bash(cargo:*)`, `WebSearch`) for the **Allow & retry** button.
 - **Session:** the `session_id` on the stream; `--resume` on later runs. Claude keeps sessions per folder.
 - **Progress:** one line per `tool_use` block (`edit player.gd`, `$ npm test`, `search: …`) and each text block as a snippet.
-- **Context:** the game context and primer go in as a system prompt, on every run.
+- **Context** The bridge places the current snapshot in a labeled block before the player's question on every run, including resumed sessions. Reply rules, guide policies, map and macro instructions, and the addon primer go in the system prompt. Claude treats earlier snapshots as historical and reports missing or partial fields as unknown.
 
 ## Codex
 

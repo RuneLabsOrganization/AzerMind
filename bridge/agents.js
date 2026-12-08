@@ -333,11 +333,10 @@ function hermesParser() {
 // The table
 // ---------------------------------------------------------------------------
 
-// The "system prompt" is the game context and the addon primer. Claude and Grok
-// take it as a real system prompt; Codex has no such flag, so it rides at the
-// top of the prompt, marked as context, in full for a new session and as the
-// short context-only version on a resumed one (the primer is already in the
-// thread).
+// Claude receives the current character snapshot in each turn's stdin and the
+// instructions and addon primer in its system prompt. Grok takes both in its
+// system prompt. Codex receives a labeled block with both for a new session
+// and a shorter context block when resuming.
 function contextBlock(text) {
   return `[Context from the AzerMind bridge, not written by the user]\n${text}\n[End of context]\n\n`;
 }
@@ -361,9 +360,9 @@ const AGENTS = {
       if (system) a.push('--append-system-prompt', system);
       return a.concat(Array.isArray(cfg.extraArgs) ? cfg.extraArgs : []);
     },
-    input: ({ prompt, images }) => {
+    input: ({ prompt, gameContext, images }) => {
       const attached = images && images.length ? `\n\nAttached screenshots: ${images.join(', ')} — read them with your Read tool` : '';
-      return { stdin: prompt + attached };
+      return { stdin: (gameContext ? contextBlock(gameContext) : '') + prompt + attached };
     },
     env: (env) => { delete env.CLAUDECODE; return env; }, // a bridge started from inside Claude Code can still launch it
     parser: claudeParser,
