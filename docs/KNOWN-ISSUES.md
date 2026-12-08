@@ -16,6 +16,14 @@ This transport still requires the helper and a visible, unobstructed pixel strip
 
 An earlier version transmitted changed character context every 30 seconds, so ordinary gameplay repeatedly displayed the pixel strip. Automatic character-context synchronization is now disabled entirely. Fresh shared data accompanies user questions; login/Connect and explicitly changing sharing settings still use control handshakes. Install the updated existing `AzerMind.lua` and use `/reload` when safe. No bridge restart is needed. Between user actions, the saved context can be old; ask a new question or click Connect to refresh it.
 
+### Claude says talents are missing even though the Node bridge received them
+
+Compare the addon data in `bridge/state.json` with the resumed chat's reply. If the current `Character:`, `Talents:`, `Unspent talent points:` and `Purchased talent ranks:` lines are present in the saved snapshot but Claude uses an earlier build, the addon-to-bridge transfer has already succeeded. This happened in a live session where Claude used the current ranks after the player pasted them into the question.
+
+The Node bridge now puts the current snapshot in a labeled block alongside every question sent to Claude, including in resumed chats. Instructions and the addon primer stay in the system prompt. If sharing is off, the turn has no snapshot and Claude treats earlier observations as historical.
+
+Update and restart the Node bridge, then ask a new question in the existing chat. When sharing diagnostics, redact private paths, identifiers and chat text.
+
 ## Sending message stalls on Windows
 
 On an affected Windows setup, the addon can stay on **Sending message** while the pixel strip is visible and the bridge reports `capture: attached to ...`. The console may show repeated `strip seen but rejected: checksum` warnings or no matching `strip #N` line. A green connection light means the addon has recently heard from the bridge through a reply slot or presence signal. A matching `(pixel) ... starting` line confirms that an outgoing request reached the bridge.
