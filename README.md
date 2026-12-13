@@ -125,7 +125,7 @@ Run `npm link` in the source folder. Then run `azermind` from any working folder
 
 Open `/azermind` and create a conversation. Right-click a conversation for management options; each conversation has its own session and working folder.
 
-Open **Config > AI Config** and choose **All conversations** or **This conversation**. When a conversation uses defaults, its values remain readable; choose **Customize this conversation** to edit them. All settings categories share one framed window and persistent menu. Save and Cancel keep the current category open. Conversations can inherit defaults or override agent, model and reasoning. Model preferences are stored per agent. Changing effective provider settings starts a fresh provider session while preserving the transcript.
+Open **Config > AI Config**. Choose **All conversations** to change defaults or **This conversation** to change only the current chat. Select **Agent** first, then pick that agent’s **Model** and an available reasoning level. These controls work even when a chat follows defaults. Opening a menu leaves the chat unchanged. Choosing a different value creates a draft for that chat. **Save changes** applies it to the next message and **Cancel** discards it. To follow global settings again, select **Use defaults for this conversation** and save. Changing effective provider settings starts a fresh provider session while preserving the transcript.
 
 Models come from local discovery, configured catalogs and bundled compatibility choices. **Enter model ID...** accepts a custom ID; empty overrides use CLI defaults. Listed models do not guarantee account access. Reasoning options depend on connector support; Grok keeps its CLI reasoning default.
 

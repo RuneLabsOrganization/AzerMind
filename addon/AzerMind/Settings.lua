@@ -142,8 +142,19 @@ function AzerMind.CodexPrompt(id)
 		Label(p, "AI Config", 24, -12, "GameFontNormalLarge")
 		Label(p, "Applies to", 24, -48)
 		p.scope = "conversation"
-		local Refresh, Load
+		local Refresh, Load, displayed
 		local function Changed() p.dirty = true; p.message = "Unsaved changes"; Refresh() end
+		-- Start a conversation override from what the player sees. Opening a
+		-- menu or cancelling a search must leave the chat following defaults.
+		local function Customize()
+			if p.scope ~= "conversation" or not p.inherit then return end
+			p.agentValue, p.modelValue, p.reasoningValue = displayed.agentValue, displayed.modelValue, displayed.reasoningValue
+			p.inherit = false
+		end
+		local function CloseCustom()
+			p.customModel:ClearFocus()
+			p.customModel:Hide()
+		end
 		local defaultsButton = Flat(p, "All conversations", 278, 24, -70, function()
 			if p.dirty or p.pending then p.message = "Save or cancel your changes before switching scope."; Refresh(); return end
 			p.scope = "default"; Load()
@@ -155,23 +166,27 @@ function AzerMind.CodexPrompt(id)
 		p.scopeHelp = Label(p, "", 24, -110); p.scopeHelp:SetWidth(572); p.scopeHelp:SetJustifyH("LEFT")
 		p.inheritButton = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
 		p.inheritButton:SetSize(24, 24); p.inheritButton:SetPoint("TOPLEFT", 24, -142)
-		p.inheritButton:SetScript("OnClick", function() if not p.pending then p.inherit = not p.inherit; Changed() end end)
+		p.inheritButton:SetScript("OnClick", function() if not p.pending then CloseCustom(); p.inherit = not p.inherit; Changed() end end)
 		p.inheritLabel = Label(p, "Use default settings", 54, -148)
-        p.customize = Button(p,"Customize this conversation",240,24,-168,function() if not p.pending then p.inherit=false; Changed() end end)
+        p.customize = Button(p,"Customize this conversation",240,24,-168,function() if not p.pending then Customize(); Changed() end end)
 		p.agentLabel = Label(p, "Agent", 24, -206)
 		p.modelLabel = Label(p, "Model", 24, -276)
 		p.reasonLabel = Label(p, "Reasoning effort", 24, -346)
         local dropdown={Hide=function() Theme.CloseChoiceMenu() end}
         local function Select(button, values, key)
-            if p.pending or (p.scope=="conversation" and p.inherit) then return end
+            if p.pending then return end
             local choices={}; for _,value in ipairs(values) do choices[#choices+1]={key=value[1],label=value[2]} end
-            Theme.ShowChoiceMenu(button,choices,p[key],function(option)
+            Theme.ShowChoiceMenu(button,choices,displayed[key],function(option)
+                if p.pending then return end
                 if option.key=="__custom" then
-                    p.customModel:SetText(p.modelValue); p.customModel:Show(); p.customModel:SetFocus(); return
+                    p.customModel:SetText(displayed.modelValue); p.customModel:Show(); p.customModel:SetFocus(); return
                 end
+                if option.key==displayed[key] then return end
+                Customize()
                 p[key]=option.key
                 if key=="modelValue" then p.reasoningValue="" end
                 if key=="agentValue" then
+                    CloseCustom()
                     local chat=AzerMind.SettingsState(p.chatId)
                     local saved=AzerMind.ChatAISettings(chat,p.agentValue)
                     if p.scope=="default" then local _,_,_,_,_,meta=AzerMind.SettingsState(p.chatId,p.agentValue); saved=meta end
@@ -186,7 +201,7 @@ function AzerMind.CodexPrompt(id)
 			Select(p.agent, values, "agentValue")
 		end)
 		p.model = Flat(p, "", 572, 24, -298, function()
-			local _, _, models = AzerMind.SettingsState(p.chatId, p.agentValue)
+			local _, _, models = AzerMind.SettingsState(p.chatId, displayed.agentValue)
 			local values = {{"", "Automatic (CLI configuration)"}}
             for _,m in ipairs(models) do table.insert(values,{m.model,(m.name or m.model)..(m.name and m.name~=m.model and (" ["..m.model.."]") or "")}) end
             table.insert(values,{"__custom","Advanced: custom model ID..."})
@@ -198,12 +213,13 @@ function AzerMind.CodexPrompt(id)
 		p.customModel:SetFrameLevel(p:GetFrameLevel() + 25)
 		p.customModel:SetScript("OnTextChanged", function() if p.customModel:IsShown() then Changed() end end)
 		p.customModel:SetScript("OnEnterPressed", function(self)
+			Customize()
 			p.modelValue = self:GetText():match("^%s*(.-)%s*$"); p.reasoningValue = ""
 			self:ClearFocus(); self:Hide(); Changed()
 		end)
 		p.customModel:SetScript("OnEscapePressed", function(self) self:ClearFocus(); self:Hide() end)
 		p.reasoning = Flat(p, "", 572, 24, -368, function()
-            local efforts=AzerMind.ModelEfforts(p.agentValue,p.modelValue)
+            local efforts=AzerMind.ModelEfforts(displayed.agentValue,displayed.modelValue)
 			local descriptions = {none="Disabled",minimal="Minimal",low="Low - faster", medium="Medium - balanced", high="High - deeper analysis", xhigh="Extra high", max="Maximum", ultra="Ultra"}
 			local values = {{"", "Default (CLI configuration)"}}
 			for _, effort in ipairs(efforts) do table.insert(values, {effort, descriptions[effort] or effort}) end
@@ -219,10 +235,13 @@ function AzerMind.CodexPrompt(id)
         p.reasonHelp=Label(p,"",24,-368); p.reasonHelp:SetWidth(572); p.reasonHelp:SetJustifyH("LEFT")
 		p.status = Label(p, "", 24, -408); p.status:SetWidth(572); p.status:SetJustifyH("LEFT")
 		p.save = Button(p, "Save changes", 138, 480, -422, function()
+			if p.pending then return end
 			if p.customModel:IsShown() then
+				Customize()
 				p.modelValue = p.customModel:GetText():match("^%s*(.-)%s*$"); p.reasoningValue = ""; p.dirty = true
+				CloseCustom()
 			end
-			if p.pending or not p.dirty then return end
+			if not p.dirty then return end
 			local ok, message = AzerMind.SaveAISettings(p.chatId, p.scope, {agent=p.agentValue, model=p.modelValue, reasoning=p.reasoningValue, inherit=p.inherit})
 			p.message = message
 			if ok then p.dirty = false; p.pending = p.scope == "default" end
@@ -267,8 +286,9 @@ function AzerMind.CodexPrompt(id)
             p.catalogInfo:SetText((meta.catalogSource or "Connect to load model choices.")..(catalogState[meta.catalogStatus] or ""))
             p.refreshModels:SetEnabled(not p.pending)
 			p.reasoning:SetShown(reasoningSupported); p.reasonLabel:SetShown(reasoningSupported)
-			p.agent:SetEnabled(not inherited and not p.pending)
-			p.model:SetEnabled(not inherited and not p.pending); p.reasoning:SetEnabled(not inherited and not p.pending)
+			displayed = {agentValue=agent, modelValue=model, reasoningValue=inherited and reasoning or p.reasoningValue}
+			p.agent:SetEnabled(not p.pending)
+			p.model:SetEnabled(not p.pending); p.reasoning:SetEnabled(not p.pending)
 			p.save:SetEnabled(p.dirty and not p.pending)
 			p.cancel:SetEnabled(not p.pending)
 			for _, tab in ipairs({defaultsButton, conversationButton}) do
@@ -278,7 +298,7 @@ function AzerMind.CodexPrompt(id)
 			end
 			for _, field in ipairs({p.agent, p.model, p.reasoning}) do field:SetAlpha(1); Theme.Color(field.caption,"SetTextColor","text")
                 if field.grimoireFrame then for _,piece in ipairs(field.grimoireFrame.parts) do piece:SetVertexColor(1,1,1,1) end end end
-			p.status:SetText(p.message or (inherited and "Using defaults. Choose Customize to change this conversation." or "Changes apply to your next message."))
+			p.status:SetText(p.message or (inherited and "Using defaults. Select an agent or model to customize this chat." or "Changes apply to your next message."))
 		end
 		Load = function()
 			local c, defaults, _, _, pending = AzerMind.SettingsState(p.chatId, p.agentValue)
@@ -288,7 +308,7 @@ function AzerMind.CodexPrompt(id)
 			p.agentValue = p.scope == "default" and defaults.agent or ((c.agent and c.agent ~= "") and c.agent or defaults.agent)
 			p.modelValue = p.scope == "default" and defaults.model or (options.model or "")
 			p.reasoningValue = p.scope == "default" and defaults.reasoning or (options.reasoning or "")
-			p.customModel:Hide(); dropdown:Hide(); Refresh()
+			CloseCustom(); dropdown:Hide(); Refresh()
 		end
 		p.Refresh, p.Load = Refresh, Load
 		AzerMind.AttachSettingsPanel(p)

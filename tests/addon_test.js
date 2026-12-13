@@ -2111,6 +2111,63 @@ test('guide editor takes keyboard focus, refocuses on blank-area clicks and pres
   assert.equal(vm.evaluate('AzerMindDB.chats[1].pendingId'), null, 'editing guide settings does not send a chat');
 });
 
+const aiMetadata = `
+  agent="claude", agents={"claude","codex"},
+  aiDefaults={agent="claude",model="sonnet",reasoning="high"},
+  agentSettings={claude={model="sonnet",models={{model="sonnet",name="Sonnet fixture",efforts={"high"}}}}},
+  codexModels={{model="codex-fixture",efforts={"low"}}},
+`;
+
+test('AI settings load defaults and both model catalogs from the reload inbox before connecting', () => {
+  const vm = newVM();
+  vm.run(`AzerMind_Inbox={${aiMetadata} replies={}}`);
+  login(vm);
+  vm.run('AzerMind.Toggle(true); AzerMind.CodexPrompt(); P=AzerMindGeneralSettings');
+  assert.equal(vm.evaluate('P.agent:GetText()'), 'claude');
+  assert.equal(vm.evaluate('P.model:GetText()'), 'Sonnet fixture');
+  assert.equal(vm.evaluate('P.reasoning:GetText()'), 'high');
+  assert.equal(vm.evaluate('table.concat((select(4,AzerMind.SettingsState())),",")'), 'claude,codex');
+  assert.equal(vm.evaluate('(select(3,AzerMind.SettingsState(nil,"codex")))[1].model'), 'codex-fixture');
+});
+
+test('late hello updates a visible inherited AI panel once and identical slots preserve its status', () => {
+  const vm = newVM(); login(vm);
+  vm.run('AzerMind.Toggle(true); AzerMind.CodexPrompt(); P=AzerMindGeneralSettings');
+  connect(vm, aiMetadata);
+  assert.equal(vm.evaluate('P.agentValue'), 'claude');
+  assert.equal(vm.evaluate('P.model:GetText()'), 'Sonnet fixture');
+  assert.equal(vm.evaluate('P.inherit and not P.dirty'), 'true');
+  vm.run('P.status:SetText("Keep status"); AzerMind.Send("pending")');
+  nextSlot(vm, `{now=time(), ${aiMetadata} replies={}}`);
+  vm.run('AzerMind.Send("")');
+  assert.equal(vm.evaluate('P.status:GetText()'), 'Keep status');
+});
+
+test('incoming AI metadata preserves active search, custom entry, drafts and pending saves', () => {
+  const vm = newVM(); login(vm); connect(vm);
+  vm.run(`
+    AzerMind.Toggle(true); AzerMind.Send("pending"); AzerMind.CodexPrompt()
+    P=AzerMindGeneralSettings; P.scope="default"; P.Load(); P.agent.scripts.OnClick()
+    AzerMindChoiceMenu.search:SetText("cod")
+  `);
+  function receive(model) {
+    nextSlot(vm, `{now=time(),aiDefaults={agent="claude",model="${model}",reasoning=""},replies={}}`);
+    vm.run('AzerMind.Send("")');
+    assert.equal(vm.evaluate('(select(2,AzerMind.SettingsState())).model'), model);
+  }
+  receive('menu');
+  assert.equal(vm.evaluate('AzerMindChoiceMenu:IsShown() and AzerMindChoiceMenu.search:GetText()'), 'cod');
+  vm.run('AzerMindTheme.CloseChoiceMenu(); P.customModel:Show(); P.customModel:SetText("manual")');
+  receive('custom');
+  assert.equal(vm.evaluate('P.customModel:IsShown() and P.customModel:GetText()'), 'manual');
+  vm.run('P.customModel:Hide(); P.modelValue="draft"; P.dirty=true');
+  receive('changed');
+  assert.equal(vm.evaluate('P.dirty and P.modelValue'), 'draft');
+  vm.run('P.dirty=false; P.pending=true');
+  receive('saving');
+  assert.equal(vm.evaluate('P.pending and P.modelValue'), 'draft');
+});
+
 test('provider choices stay isolated and survive outgoing transport', () => {
   const vm = newVM(); login(vm); connect(vm,'agentSettings={claude={model="sonnet",efforts={},models={{model="sonnet",efforts={"high"}}}}},');
   vm.run(`

@@ -1000,6 +1000,37 @@ local function ImportRestore(r)
 	end
 end
 
+-- Slots rebuild the same nested catalog tables on every read.
+local function SameAISettings(a, b)
+	if a == b then return true end
+	if type(a) ~= "table" or type(b) ~= "table" then return false end
+	for k, v in pairs(a) do if not SameAISettings(v, b[k]) then return false end end
+	for k in pairs(b) do if a[k] == nil then return false end end
+	return true
+end
+
+local function ReadBridgeMetadata(data)
+	AzerMind.ReadTransportCapabilities(data)
+	local agent, defaults, settings, models = run.bridgeAgent, run.aiDefaults, run.agentSettings, run.codexModels
+	if type(data.cwd) == "string" and data.cwd ~= "" then run.bridgeCwd = data.cwd end
+	if type(data.agent) == "string" and data.agent ~= "" then run.bridgeAgent = data.agent end
+	if type(data.agents) == "table" and #data.agents > 0 then run.bridgeAgents = data.agents end
+	if type(data.agentSettings) == "table" then run.agentSettings = data.agentSettings end
+	if type(data.codexModels) == "table" then run.codexModels = data.codexModels end
+	if type(data.aiDefaults) == "table" then run.aiDefaults = data.aiDefaults end
+
+	-- A hello may arrive after Config opens. Load closes the chooser and resets drafts.
+	local panel = ui.codexSettings
+	if not panel or not panel:IsVisible() or panel.dirty or panel.pending or panel.customModel:IsShown() then return end
+	if AzerMindChoiceMenu and AzerMindChoiceMenu:IsShown() then return end
+	local selected = panel.agentValue
+	if agent ~= run.bridgeAgent or not SameAISettings(defaults, run.aiDefaults)
+		or not SameAISettings(settings and settings[selected], run.agentSettings and run.agentSettings[selected])
+		or (selected == "codex" and not SameAISettings(models, run.codexModels)) then
+		panel.Load()
+	end
+end
+
 local function TryLoadSlot(why)
 	local name = FreeSlot()
 	if not name then
@@ -1025,18 +1056,10 @@ local function TryLoadSlot(why)
 		ScheduleNextPoll()
 	end
 	local data = AzerMind_SlotData
-	if type(data) == "table" then AzerMind.ReadTransportCapabilities(data) end
+	if type(data) == "table" then ReadBridgeMetadata(data) end
 	if type(data) == "table" and type(data.now) == "number" then
 		-- The bridge's clock and ours are the same machine; translate to GetTime().
 		NotedBridge(GetTime() - (time() - data.now))
-	end
-	if type(data) == "table" and type(data.cwd) == "string" and data.cwd ~= "" then run.bridgeCwd = data.cwd end
-	if type(data) == "table" then
-		if type(data.agent) == "string" and data.agent ~= "" then run.bridgeAgent = data.agent end
-		if type(data.agents) == "table" and #data.agents > 0 then run.bridgeAgents = data.agents end
-		if type(data.agentSettings) == "table" then run.agentSettings = data.agentSettings end
-		if type(data.codexModels) == "table" then run.codexModels = data.codexModels end
-		if type(data.aiDefaults) == "table" then run.aiDefaults = data.aiDefaults end
 	end
 	local matched = ApplyReplies(type(data) == "table" and data.replies or nil, why)
 	if type(data) == "table" and data.restore then ImportRestore(data.restore) end
@@ -1242,10 +1265,7 @@ end
 local function ProcessInbox()
 	local inbox = AzerMind_Inbox
 	if type(inbox) ~= "table" then return end
-	AzerMind.ReadTransportCapabilities(inbox)
-	if type(inbox.cwd) == "string" and inbox.cwd ~= "" then run.bridgeCwd = inbox.cwd end
-	if type(inbox.agent) == "string" and inbox.agent ~= "" then run.bridgeAgent = inbox.agent end
-	if type(inbox.agents) == "table" and #inbox.agents > 0 then run.bridgeAgents = inbox.agents end
+	ReadBridgeMetadata(inbox)
 	ApplyReplies(inbox.replies, "inbox")
 	if inbox.restore then ImportRestore(inbox.restore) end
 	if inbox.map and AzerMindMap then AzerMindMap.Sync(inbox.map) end
