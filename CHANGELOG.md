@@ -4,6 +4,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+- AI Config now lets chats that follow defaults choose an agent or model directly. The model list loads on reload and refreshes after connecting without overwriting an open draft. Switching agents clears unfinished custom model IDs from the previous agent.
 - The Windows Go companion and addon now negotiate a compact dark transmission strip and explicit delivery receipts. Ordinary equipment, quest, bag and money changes wait for the next question while the chat is idle. The companion reuses confirmed character data in memory and requests a fresh snapshot after a cache miss. Sharing preferences are available under Config → Character.
 - Draft a question from the hovered item, spell, quest or NPC with `/azermind cursor`, and search the current conversation with `/azermind history`. Optional Questie, TomTom, Auctionator, Syndicator and AtlasLootClassic data retain their sources and fallbacks.
 - The addon and bridge negotiate multipart integrity. The Go client handles scoped character snapshots and read-only catalog and character queries via `/ai /tool`. Codex and Claude can use the same registry over a per-request MCP session.

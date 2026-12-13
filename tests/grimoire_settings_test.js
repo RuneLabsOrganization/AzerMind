@@ -26,11 +26,11 @@ test('all public categories share one framed window, one close control and persi
  `);
 });
 
-test('inherited AI values stay readable and customization unlocks actual selectors',t=>{
+test('inherited AI values stay readable and allow direct selection or explicit customization',t=>{
  const vm=boot(t);
  vm.run('AzerMind.CodexPrompt()');
  assert.equal(vm.value('AzerMindGeneralSettings.customize:IsShown()'),'true');
- assert.equal(vm.value('AzerMindGeneralSettings.model:IsEnabled()'),'false');
+ assert.equal(vm.value('AzerMindGeneralSettings.model:IsEnabled()'),'true');
  assert.equal(vm.num('AzerMindGeneralSettings.model:GetAlpha()'),1);
  assert.ok(vm.num('AzerMindGeneralSettings.model.caption.textColor[1]')>0.8);
  vm.run('AzerMindGeneralSettings.customize.scripts.OnClick()');
@@ -40,6 +40,70 @@ test('inherited AI values stay readable and customization unlocks actual selecto
  vm.run('AzerMindSettingsFrame.navButtons.credits.scripts.OnClick()');
  assert.equal(vm.value('AzerMindSettingsFrame.activePage.settingsKey'),'ai');
  assert.match(vm.value('AzerMindGeneralSettings.status:GetText()'),/Save or cancel/);
+});
+
+const modelFixture=`
+ AzerMind_Inbox={agent="claude",agents={"claude","codex"},replies={},
+  aiDefaults={agent="claude",model="alpha",reasoning="high"},
+  agentSettings={
+   claude={model="alpha",models={{model="alpha",efforts={"medium","high"}},{model="beta",efforts={}}}},
+   codex={model="astra",models={{model="astra",efforts={"medium","high"}},{model="sol",efforts={"low"}}}}
+  }}
+ function choose(key)
+  local menu=AzerMindChoiceMenu
+  assert(menu and menu:IsShown(),"choices are not open")
+  for _,row in ipairs(menu.rows) do
+   if row:IsShown() and row.option.key==key then row.scripts.OnClick(row); return end
+  end
+  error("missing choice "..key)
+ end
+`;
+test('inherited chat switches Claude to Codex from the selectors and saves only on request',t=>{
+ const vm=boot(t,undefined,modelFixture);
+ vm.run(`
+  AzerMind.CodexPrompt(); P=AzerMindGeneralSettings; CHAT=AzerMindDB.chats[1]
+  assert(P.agent:IsEnabled() and P.model:IsEnabled(),"inherited choices are locked")
+  P.agent.scripts.OnClick(); AzerMindTheme.CloseChoiceMenu()
+  assert(P.inherit and not P.dirty,"opening the menu changed the chat")
+  P.agent.scripts.OnClick(); choose("codex")
+  assert(not P.inherit and P.dirty and P.agentValue=="codex")
+  P.model.scripts.OnClick(); choose("astra")
+  P.reasoning.scripts.OnClick(); choose("medium")
+  assert((CHAT.agent or "")=="" and not CHAT.resetNext,"unsaved override leaked")
+  P.save.scripts.OnClick()
+  assert(CHAT.agent=="codex" and CHAT.aiSettings.codex.model=="astra")
+  assert(CHAT.aiSettings.codex.reasoning=="medium" and CHAT.resetNext)
+  assert((select(2,AzerMind.SettingsState())).agent=="claude","changed global defaults")
+  P.inheritButton.scripts.OnClick(); P.save.scripts.OnClick(); P.Load()
+  assert(P.inherit and P.agent:GetText()=="claude" and P.model:GetText()=="alpha")
+ `);
+});
+test('direct model and reasoning choices start from displayed defaults, with cancel and pending protection',t=>{
+ const vm=boot(t,undefined,modelFixture);
+ vm.run(`
+  AzerMind.CodexPrompt(); local p=AzerMindGeneralSettings
+  p.model.scripts.OnClick(); choose("alpha")
+  assert(p.inherit and not p.dirty,"same selection removed inheritance")
+  p.reasoning.scripts.OnClick(); choose("medium")
+  assert(not p.inherit and p.modelValue=="alpha" and p.reasoningValue=="medium")
+  p.cancel.scripts.OnClick(); assert(p.inherit and not p.dirty)
+  p.model.scripts.OnClick(); choose("beta")
+  assert(not p.inherit and p.agentValue=="claude" and p.modelValue=="beta" and p.reasoningValue=="")
+  p.cancel.scripts.OnClick(); p.pending=true; p.Refresh()
+  assert(not p.agent:IsEnabled() and not p.model:IsEnabled() and not p.reasoning:IsEnabled())
+  p.agent.scripts.OnClick(); assert(not AzerMindChoiceMenu:IsShown())
+ `);
+});
+test('a custom model draft cannot cross providers or override a new agent on save',t=>{
+ const vm=boot(t,undefined,modelFixture);
+ vm.run(`
+  AzerMind.CodexPrompt(); local p=AzerMindGeneralSettings
+  p.customize.scripts.OnClick()
+  p.model.scripts.OnClick(); choose("__custom"); p.customModel:SetText("claude-only")
+  p.agent.scripts.OnClick(); choose("codex"); assert(not p.customModel:IsShown())
+  p.save.scripts.OnClick()
+  assert(AzerMindDB.chats[1].agent=="codex" and AzerMindDB.chats[1].aiSettings.codex.model=="")
+ `);
 });
 
 test('close, Escape and dimmer protect drafts while a pending save cannot close the shell',t=>{
