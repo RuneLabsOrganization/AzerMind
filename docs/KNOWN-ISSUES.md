@@ -1,5 +1,13 @@
 # Known issues
 
+## Codex appears uninstalled after a Microsoft Store update
+
+The Windows desktop app bundles Codex in a versioned directory under `WindowsApps`. An update can remove that directory while the Node bridge is running. Older bridges report that the path in `agents.codex.path` no longer exists even when the app works.
+
+Restart the Node bridge after installing this fix, then resend the failed question. When the configured desktop executable is missing, the bridge looks up the current user's registered OpenAI Codex package and checks its bundled executable. It caches a successful lookup until the file disappears again. The bridge leaves your config, model and chat settings intact.
+
+If the error persists, check the app installation and the configured path. A missing custom executable or npm launcher still needs its own path corrected.
+
 ## Character context stays at an old level or talent allocation
 
 The bridge keeps its last snapshot across restarts. A saved snapshot is not proof that the helper is running or that the addon has sent current data. **Connect** sends a handshake from the addon; it cannot launch the Windows helper. Start the bridge with `npm start` or the Windows launcher, then keep WoW visible long enough for the pixel transmission to finish. Starting a second bridge against the same configuration can make the processes compete for the same files.

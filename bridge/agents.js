@@ -571,6 +571,31 @@ function nativeNextTo(script, agent) {
   return [];
 }
 
+// The Store replaces the versioned package directory even while the bridge
+// is running. Only recover that exact bundled CLI; keep custom paths strict.
+let recoveredCodex;
+function updatedStoreCodex(configured) {
+  if (process.platform !== 'win32' || !process.env.ProgramFiles || !process.env.SystemRoot) return;
+  const apps = path.join(process.env.ProgramFiles, 'WindowsApps');
+  const isBundled = file => /^OpenAI\.Codex_\d+\.\d+\.\d+\.\d+_(x64|arm64)__2p2nqsd0c76g0\\app\\resources\\codex\.exe$/i
+    .test(path.relative(apps, file));
+  if (!path.isAbsolute(configured) || !isBundled(configured)) return;
+  if (recoveredCodex && exists(recoveredCodex)) return recoveredCodex;
+  try {
+    const powershell = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const query = "Get-AppxPackage -Name OpenAI.Codex | Where-Object { $_.PackageFamilyName -eq 'OpenAI.Codex_2p2nqsd0c76g0' } | Select-Object -First 1 -ExpandProperty InstallLocation";
+    const root = require('node:child_process').execFileSync(powershell,
+      ['-NoProfile', '-NonInteractive', '-Command', query],
+      { encoding: 'utf8', windowsHide: true, timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (!path.isAbsolute(root)) return;
+    const file = path.join(root, 'app', 'resources', 'codex.exe');
+    if (isBundled(file) && exists(file)) {
+      recoveredCodex = file;
+      return file;
+    }
+  } catch { /* Keep the original diagnostic if Appx is unavailable. */ }
+}
+
 // { file, args, found, note }: what to spawn for an agent, and whether it is there.
 function resolveCommand(id, cfg = {}) {
   const A = AGENTS[id];
@@ -582,6 +607,10 @@ function resolveCommand(id, cfg = {}) {
       return { file: cfg.path, args: [], found: false, note: `agents.${id}.path in config.json points at ${cfg.path}, which could not be unwrapped` };
     }
     const r = fromPath(cfg.path);
+    if (!r.found && id === 'codex') {
+      const updated = updatedStoreCodex(cfg.path);
+      if (updated) return fromPath(updated);
+    }
     if (!r.found) r.note = `agents.${id}.path in config.json points at ${cfg.path}, which does not exist`;
     return r;
   }
