@@ -13,6 +13,46 @@ const A = require('../bridge/agents');
 
 const SYS = 'The user is talking to you from inside World of Warcraft';
 
+test('Windows Store Codex can update while the bridge is running', { skip: process.platform !== 'win32' }, t => {
+  const cp = require('node:child_process');
+  const apps = path.join(process.env.ProgramFiles, 'WindowsApps');
+  const folder = version => path.join(apps, 'OpenAI.Codex_' + version + '_x64__2p2nqsd0c76g0');
+  const cli = root => path.join(root, 'app', 'resources', 'codex.exe');
+  const configured = cli(folder('1.0.0.0'));
+  const cfg = { path: configured };
+  let registered = folder('1.0.0.0');
+  let active = configured;
+  const stat = fs.statSync;
+  t.mock.method(fs, 'statSync', (file, ...args) => {
+    if (typeof file === 'string' && file.startsWith(apps + path.sep)) return { isFile: () => file === active };
+    return stat(file, ...args);
+  });
+  const lookup = t.mock.method(cp, 'execFileSync', () => registered + '\r\n');
+
+  assert.equal(A.resolveCommand('codex', cfg).file, configured);
+  assert.equal(lookup.mock.callCount(), 0);
+  registered = folder('1.1.0.0');
+  active = cli(registered);
+  assert.equal(A.resolveCommand('claude', cfg).found, false);
+  assert.equal(A.resolveCommand('codex', { path: configured.replace('OpenAI.Codex', 'Other.Codex') }).found, false);
+  assert.equal(lookup.mock.callCount(), 0);
+  assert.deepEqual(A.resolveCommand('codex', cfg), {file: active, args: [], found: true});
+  assert.equal(A.resolveCommand('codex', cfg).file, active);
+  assert.equal(lookup.mock.callCount(), 1);
+  assert.equal(cfg.path, configured);
+
+  registered = path.join(os.tmpdir(), path.basename(folder('1.2.0.0')));
+  active = '';
+  assert.equal(A.resolveCommand('codex', cfg).found, false);
+  registered = folder('1.2.0.0');
+  assert.equal(A.resolveCommand('codex', cfg).found, false);
+  active = cli(registered);
+  assert.equal(A.resolveCommand('codex', cfg).file, active);
+  active = '';
+  lookup.mock.mockImplementation(() => { throw new Error('Appx unavailable'); });
+  assert.match(A.resolveCommand('codex', cfg).note, /does not exist/);
+});
+
 test('agent ids, display names and the legacy Claude config keys', () => {
   assert.deepEqual(A.agentIds(), ['claude', 'codex', 'grok', 'agy', 'hermes']);
   assert.equal(A.normalizeAgent(' Codex '), 'codex');
